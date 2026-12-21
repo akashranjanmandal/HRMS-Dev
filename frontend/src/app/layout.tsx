@@ -1,27 +1,21 @@
 import type { Metadata } from "next";
+import { Bricolage_Grotesque, IBM_Plex_Mono, Public_Sans } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 
+// Served from this site, so the field app has its fonts offline too.
+const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
+const body = Public_Sans({ subsets: ["latin"], variable: "--font-public-sans" });
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono" });
+
 export const metadata: Metadata = {
-  title: "Aaranyak HRMS",
-  description:
-    "Human Resource Management System for Aaranyak — attendance, leave, approvals and staff records across every division and field site.",
+  title: "Xetalabs HRMS",
+  description: "Attendance, leave, payroll and staff records for offices and field teams.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
-        />
-      </head>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body>
         <AuthProvider>{children}</AuthProvider>
       </body>

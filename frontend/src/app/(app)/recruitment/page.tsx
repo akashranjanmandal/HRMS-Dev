@@ -114,7 +114,7 @@ export default function RecruitmentPage() {
   }
 
   return (
-    <div className="grid gap-5 max-w-6xl">
+    <div className="grid gap-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
@@ -226,11 +226,11 @@ export default function RecruitmentPage() {
                   No candidates have applied yet.
                 </p>
               ) : (
-                <div className="grid gap-3 md:grid-cols-5 items-start overflow-x-auto">
+                <div className="grid gap-4 grid-flow-col auto-cols-[minmax(230px,1fr)] items-start overflow-x-auto pb-2">
                   {STAGES.map((stage) => {
                     const rows = candidates.filter((c) => c.stage === stage);
                     return (
-                      <div key={stage} className="grid gap-2 content-start min-w-[180px]">
+                      <div key={stage} className="grid gap-2 content-start">
                         <div className="flex items-center justify-between px-1">
                           <h4 className="text-xs font-semibold uppercase tracking-wide" style={{ color: "var(--color-ink-faint)" }}>
                             {stage}
@@ -247,11 +247,11 @@ export default function RecruitmentPage() {
                               {canApprove && c.stage !== "selected" && c.stage !== "rejected" && (
                                 <div className="flex gap-1 flex-wrap">
                                   {STAGES.filter((s) => s !== c.stage && s !== "selected").map((s) => (
-                                    <button key={s} className="btn btn-ghost h-6 px-1.5 text-[10px]" onClick={() => moveStage(c, s)}>
+                                    <button key={s} className="btn btn-ghost h-9 px-2.5 text-xs" onClick={() => moveStage(c, s)}>
                                       {s}
                                     </button>
                                   ))}
-                                  <button className="btn btn-primary h-6 px-1.5 text-[10px]" onClick={() => select(c)}>
+                                  <button className="btn btn-primary h-9 px-2.5 text-xs" onClick={() => select(c)}>
                                     Select
                                   </button>
                                 </div>

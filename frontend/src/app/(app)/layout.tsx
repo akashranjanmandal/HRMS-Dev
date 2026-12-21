@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, LogOut } from "lucide-react";
+import { LogOut, Menu, Smartphone, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { NAV_ITEMS } from "@/components/nav";
 import { GlobalSearch } from "@/components/GlobalSearch";
+import { Logo } from "@/components/Logo";
+import { Notifications } from "@/components/Notifications";
 
 const APPROVE_CODES = [
   "recruitment:approve",
@@ -22,6 +24,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading, hasPermission, hasAnyPermission, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  useEffect(() => setMoreOpen(false), [pathname]);
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
@@ -42,148 +47,107 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (!item.permission) return true;
     return hasPermission(item.permission);
   });
-  const mobileItems = visible.filter((i) => i.mobile).slice(0, 5);
-  const initials = user.email.slice(0, 2).toUpperCase();
+  const tabs = visible.filter((i) => i.mobile).slice(0, 4);
+  const rest = visible.filter((i) => !tabs.includes(i));
+  const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  const linkStyle = (active: boolean) => ({
+    borderRadius: "var(--radius)",
+    background: active ? "var(--color-primary-tint)" : "transparent",
+    color: active ? "var(--color-primary)" : "var(--color-ink-soft)",
+    fontWeight: active ? 600 : 500,
+  });
+  const fieldLink = hasPermission("attendance:create") && (
+    <Link href="/field" className="flex items-center gap-3 px-3 py-2.5 text-sm" style={linkStyle(false)}>
+      <Smartphone size={19} /> Field app
+    </Link>
+  );
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[220px_1fr]" style={{ background: "var(--color-bg)" }}>
-      {/* Desktop sidebar */}
+    <div className="min-h-dvh lg:grid lg:grid-cols-[250px_minmax(0,1fr)]" style={{ background: "var(--color-bg)" }}>
       <aside
-        className="hidden md:flex md:flex-col gap-4 p-3"
+        className="hidden lg:flex flex-col gap-5 p-4 sticky top-0 h-dvh"
         style={{ background: "var(--color-surface)", borderRight: "1px solid var(--color-line)" }}
       >
-        <div className="flex items-center gap-2.5 px-2">
-          <div
-            className="w-[30px] h-[30px] rounded-lg grid place-items-center font-bold text-[15px]"
-            style={{
-              background: "var(--color-primary)",
-              color: "var(--color-primary-ink)",
-              fontFamily: "var(--font-display)",
-            }}
-          >
-            A
-          </div>
-          <div>
-            <b className="block text-[17px]" style={{ fontFamily: "var(--font-display)" }}>
-              Aaranyak
-            </b>
-            <small className="block -mt-0.5 text-[11px]" style={{ color: "var(--color-ink-faint)" }}>
-              HRMS
-            </small>
-          </div>
+        <div className="px-3 pt-1.5">
+          <Logo />
         </div>
-
-        <nav className="grid gap-0.5 content-start flex-1">
-          {visible.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href || pathname.startsWith(item.href + "/");
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-2.5 px-2.5 py-2 text-sm font-medium"
-                style={{
-                  borderRadius: "var(--radius-sm)",
-                  background: active ? "var(--color-primary-tint)" : "transparent",
-                  color: active ? "var(--color-primary)" : "var(--color-ink-soft)",
-                  fontWeight: active ? 600 : 500,
-                }}
-              >
-                <Icon size={17} />
-                {item.label}
-              </Link>
-            );
-          })}
+        <nav className="grid gap-1 content-start flex-1 overflow-y-auto">
+          {visible.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined} className="flex items-center gap-3 px-3 py-2.5 text-sm" style={linkStyle(isActive(href))}>
+              <Icon size={19} /> {label}
+            </Link>
+          ))}
+          {fieldLink}
         </nav>
-
-        <div
-          className="flex items-center gap-2.5 px-2 pt-2.5 text-sm"
-          style={{ borderTop: "1px solid var(--color-line)" }}
-        >
-          <div
-            className="w-8 h-8 rounded-full grid place-items-center text-xs font-bold flex-none"
-            style={{ background: "var(--color-primary-tint)", color: "var(--color-primary)" }}
-          >
-            {initials}
-          </div>
-          <div className="flex-1 min-w-0">
-            <b className="block truncate">{user.email}</b>
-            <span className="block text-[11px]" style={{ color: "var(--color-ink-faint)" }}>
-              {user.role_name}
+        <div className="flex items-center gap-2 px-2 pt-3 text-sm" style={{ borderTop: "1px solid var(--color-line)" }}>
+          <div className="flex-1">
+            <b className="block truncate">{user.role_name}</b>
+            <span className="block text-xs truncate" style={{ color: "var(--color-ink-faint)" }} title={user.email}>
+              {user.email}
             </span>
           </div>
-          <button
-            onClick={() => logout()}
-            title="Sign out"
-            className="w-8 h-8 rounded-full grid place-items-center flex-none"
-            style={{ color: "var(--color-ink-soft)" }}
-          >
-            <LogOut size={16} />
+          <button onClick={() => logout()} aria-label="Sign out" title="Sign out" className="w-11 h-11 rounded-full grid place-items-center flex-none" style={{ color: "var(--color-ink-soft)" }}>
+            <LogOut size={19} />
           </button>
         </div>
       </aside>
 
-      <div className="flex flex-col min-h-screen">
-        {/* Top bar */}
+      <div className="flex flex-col min-h-dvh">
         <header
-          className="flex items-center gap-3 px-4 md:px-6 h-[60px] flex-none"
+          className="flex items-center gap-3 px-4 lg:px-8 h-[68px] flex-none sticky top-0 z-30"
           style={{ background: "var(--color-surface)", borderBottom: "1px solid var(--color-line)" }}
         >
-          <span className="md:hidden font-semibold" style={{ fontFamily: "var(--font-display)" }}>
-            Aaranyak HRMS
-          </span>
-          <span
-            className="hidden md:inline-flex items-center gap-2 h-[34px] px-3 text-sm rounded-full flex-none"
-            style={{ border: "1px solid var(--color-line)" }}
-          >
-            {user.role_name}
+          <span className="lg:hidden flex flex-none">
+            <Logo />
           </span>
           <GlobalSearch />
-          <div className="flex-1" />
-          <button
-            className="w-[34px] h-[34px] rounded-full grid place-items-center relative"
-            style={{ color: "var(--color-ink-soft)" }}
-            title="Notifications"
-          >
-            <Bell size={18} />
-          </button>
-          <button
-            onClick={() => logout()}
-            className="md:hidden w-[34px] h-[34px] rounded-full grid place-items-center"
-            style={{ color: "var(--color-ink-soft)" }}
-            title="Sign out"
-          >
-            <LogOut size={18} />
-          </button>
+          <div className="hidden sm:block flex-1" />
+          <Notifications />
         </header>
 
-        {/* Page content */}
-        <main className="flex-1 p-4 md:p-6 pb-20 md:pb-6">{children}</main>
+        <main className="flex-1 w-full max-w-[1680px] mx-auto p-4 sm:p-6 lg:p-8 pb-28 lg:pb-10">{children}</main>
 
-        {/* Mobile bottom tab bar */}
+        {moreOpen && (
+          <div className="lg:hidden fixed inset-0 z-40" style={{ background: "rgb(0 0 0 / 0.45)" }} onClick={() => setMoreOpen(false)}>
+            <div
+              className="absolute inset-x-0 bottom-0 p-4 pb-28 grid grid-cols-2 sm:grid-cols-3 gap-1 max-h-[85dvh] overflow-y-auto"
+              style={{ background: "var(--color-surface)", borderRadius: "var(--radius-lg) var(--radius-lg) 0 0" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <p className="col-span-full px-3 pb-2 text-sm break-all" style={{ color: "var(--color-ink-soft)" }}>
+                <b className="block" style={{ color: "var(--color-ink)" }}>{user.role_name}</b>
+                {user.email}
+              </p>
+              {rest.map(({ href, label, icon: Icon }) => (
+                <Link key={href} href={href} className="flex items-center gap-3 px-3 py-3 text-sm" style={linkStyle(isActive(href))}>
+                  <Icon size={20} /> {label}
+                </Link>
+              ))}
+              {fieldLink}
+              <button className="flex items-center gap-3 px-3 py-3 text-sm" style={linkStyle(false)} onClick={() => logout()}>
+                <LogOut size={20} /> Sign out
+              </button>
+            </div>
+          </div>
+        )}
+
         <nav
-          className="md:hidden fixed bottom-0 left-0 right-0 grid"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-50 grid"
           style={{
-            gridTemplateColumns: `repeat(${mobileItems.length || 1}, 1fr)`,
+            gridTemplateColumns: `repeat(${tabs.length + 1}, 1fr)`,
             background: "var(--color-surface)",
             borderTop: "1px solid var(--color-line)",
+            paddingBottom: "env(safe-area-inset-bottom)",
           }}
         >
-          {mobileItems.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href || pathname.startsWith(item.href + "/");
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex flex-col items-center justify-center gap-0.5 py-2 text-[10.5px] font-semibold"
-                style={{ color: active ? "var(--color-primary)" : "var(--color-ink-faint)" }}
-              >
-                <Icon size={21} />
-                {item.label}
-              </Link>
-            );
-          })}
+          {tabs.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined} className="flex flex-col items-center gap-1 py-2.5 text-[clamp(11px,3.3vw,14px)] font-semibold" style={{ color: isActive(href) ? "var(--color-primary)" : "var(--color-ink-faint)" }}>
+              <Icon size={23} /> {label}
+            </Link>
+          ))}
+          <button className="flex flex-col items-center gap-1 py-2.5 text-[clamp(11px,3.3vw,14px)] font-semibold" style={{ color: moreOpen || rest.some((i) => isActive(i.href)) ? "var(--color-primary)" : "var(--color-ink-faint)" }} aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>
+            {moreOpen ? <X size={23} /> : <Menu size={23} />} More
+          </button>
         </nav>
       </div>
     </div>

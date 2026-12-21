@@ -98,7 +98,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="grid gap-5 max-w-6xl">
+    <div className="grid gap-6">
       <div>
         <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
           Administration
@@ -206,16 +206,16 @@ export default function AdminPage() {
               <tbody>
                 {filteredUsers.map((u) => (
                   <tr key={u.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-                    <td className="py-2">{u.email}</td>
-                    <td className="py-2">{u.role_name}</td>
-                    <td className="py-2">
+                    <td className="py-3">{u.email}</td>
+                    <td className="py-3">{u.role_name}</td>
+                    <td className="py-3">
                       <span className={`chip ${u.is_active ? "chip-ok" : "chip-mute"}`}>{u.is_active ? "active" : "inactive"}</span>
                     </td>
-                    <td className="py-2 text-right whitespace-nowrap">
-                      <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => resetPassword(u)}>
+                    <td className="py-3 text-right whitespace-nowrap">
+                      <button className="btn btn-ghost h-10 px-3 text-xs" onClick={() => resetPassword(u)}>
                         <RotateCcw size={13} /> Reset password
                       </button>
-                      <button className="btn btn-ghost h-7 px-2 text-xs ml-1" onClick={() => toggleActive(u)}>
+                      <button className="btn btn-ghost h-10 px-3 text-xs ml-1" onClick={() => toggleActive(u)}>
                         {u.is_active ? (
                           <>
                             <ShieldOff size={13} /> Deactivate
@@ -258,12 +258,12 @@ export default function AdminPage() {
               </div>
               <div className="flex gap-1 flex-wrap mt-2">
                 {r.permissions.slice(0, 12).map((p) => (
-                  <span key={p} className="chip chip-mute text-[10px]">
+                  <span key={p} className="chip chip-mute">
                     {p}
                   </span>
                 ))}
                 {r.permissions.length > 12 && (
-                  <span className="chip chip-mute text-[10px]">+{r.permissions.length - 12} more</span>
+                  <span className="chip chip-mute">+{r.permissions.length - 12} more</span>
                 )}
               </div>
             </div>

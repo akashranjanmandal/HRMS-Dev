@@ -1,7 +1,7 @@
-# Aaranyak HRMS — frontend
+# Xetalabs HRMS — frontend
 
 Next.js 15 / React 19 / Tailwind CSS 4 / TypeScript. This is the frontend
-for the Aaranyak HRMS backend (FastAPI) in `../backend`. It is a
+for the Xetalabs HRMS backend (FastAPI) in `../backend`. It is a
 **completely separate project** from the sibling AVFU HRMS frontend at
 `../../frontend` — no shared code, no shared config, different backend
 port. See `../CLAUDE.md` for full backend/architecture context.
@@ -37,9 +37,7 @@ src/
 ├── app/
 │   ├── layout.tsx            Root layout: fonts, <AuthProvider>
 │   ├── page.tsx               "/" — redirects to /login or /dashboard
-│   ├── globals.css            Tailwind 4 @theme block with the Aaranyak
-│   │                            teal/amber tokens (mirrors ../design/tokens.css
-│   │                            — keep the two in sync if the palette changes)
+│   ├── globals.css            Tailwind 4 @theme block with the Xetalabs tokens
 │   ├── login/page.tsx         Two-step sign-in: email+password, then email OTP
 │   └── (app)/                 Authenticated route group
 │       ├── layout.tsx          App shell: desktop sidebar / mobile bottom
@@ -59,8 +57,7 @@ src/
 ├── components/
 │   ├── nav.ts                  Single source of truth for nav items + the
 │   │                            permission code each one requires
-│   └── ModuleStub.tsx           "Coming soon" placeholder used by every
-│                                 stub page above
+│   └── Logo, GlobalSearch, Notifications, FieldActivity
 └── lib/
     ├── api.ts                  fetch wrapper: NEXT_PUBLIC_API_BASE_URL base,
     │                            attaches the JWT from localStorage, redirects
@@ -70,23 +67,16 @@ src/
                                   hasPermission()/hasAnyPermission()
 ```
 
-## What's wired up for real
+## Field app (`/field`)
 
-- Login: `POST /api/auth/login` → `{mfa_required, access_token?}`. If
-  `mfa_required`, the UI steps to the OTP screen and calls
-  `POST /api/auth/verify-otp` with `{email, code}`.
-- Current user + permissions: `GET /api/auth/me` →
-  `{id, email, role_code, role_name, permissions}` (see
-  `backend/app/schemas/auth.py`).
-- Logout: `POST /api/auth/logout`, then the token is cleared locally.
-- Every module page under `(app)/` is a stub (heading + "Coming soon").
-  Routing, the auth guard, and permission-gated nav are real; the actual
-  feature UIs are separate follow-up work.
+An installable web app (Add to Home Screen) for staff who work without a
+network. `src/lib/field.ts` keeps records in IndexedDB and sends them to
+`POST /api/field/events`; `public/sw.js` keeps the page opening offline.
+The service worker runs only in production builds, and phones need HTTPS
+for it, the camera and location.
 
 ## Design system
 
-The teal (`--color-primary`, "river teal") / amber (`--color-accent`,
-"golden langur amber") palette, type scale and component shapes come from
-`../design/tokens.css` and the approved mockups in `../design/index.html`.
-Don't introduce new colors or fonts without updating both the tokens file
-and `src/app/globals.css`'s `@theme` block together.
+Colours, type sizes and shared classes live in `src/app/globals.css`. Light
+and dark follow the device setting. Logos in `public/` are cropped from
+xetalabs.com.

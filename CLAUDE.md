@@ -3,6 +3,27 @@
 Read this file fully before doing anything else in this folder. It exists so a
 new Claude session never has to re-derive what's already been decided.
 
+## Current direction (21 Dec 2026) — overrides anything older below
+
+- `backend/` is a separate private repository (`aaranyak-backend`), ignored by this
+  one. Commit backend changes from inside `backend/`. It deploys to Render through
+  `backend/render.yaml`.
+- The product is now branded **Xetalabs HRMS**. The app shows no Aaranyak name,
+  colours or demo data. Text below about Aaranyak explains where it came from.
+  `design/` still holds the old Aaranyak mock-ups and is no longer the visual source;
+  `frontend/src/app/globals.css` is.
+- Dev database is `xetalabs_hrms` (the old `aaranyak_hrms` was left as it was).
+  Demo logins are `<name>@demo.xetalabs.com`; rerun `scripts/seed_demo.py` to fill
+  attendance up to today.
+- `/field` is an installable offline app: PIN sign-in/out, check-in/out and site
+  reports are stored on the phone and synced to `POST /api/field/events`
+  (`app/routers/field.py`). Records are never refused for being late; anything that
+  could not be applied to attendance is kept with a `system_note`.
+- Attendance days use `settings.TIMEZONE` (`services/attendance.local_date`), not UTC.
+- Email codes are required for admin, hr_admin and finance only.
+- Known gap: payroll treats every day without attendance or leave as unpaid,
+  weekends included. There is no weekly-off or holiday calendar.
+
 ## What this is
 
 A Human Resource Management System for **Aaranyak**, a biodiversity
@@ -70,7 +91,7 @@ sync if the palette ever changes, don't invent a new one.
   `createdb -U postgres aaranyak_hrms` if missing). Connection string default
   lives in `backend/app/core/config.py`; override via `backend/.env` (copy
   from `.env.example`).
-- **Test database:** `aaranyak_hrms_test`, created and torn down
+- **Test database:** `xetalabs_hrms_test`, created and torn down
   automatically by `backend/tests/conftest.py` on every test run. Never
   shares data with the dev database. Each test runs inside a transaction
   that's rolled back afterward — tests never leave rows behind.
@@ -82,7 +103,7 @@ sync if the palette ever changes, don't invent a new one.
   schema change needs a manual migration or a dropped dev database).
 - **Demo/seed data**: `backend/app/services/demo_seed.py` + runner
   `backend/scripts/seed_demo.py`. Idempotent (safe to rerun). Creates one
-  login per RFP role (`admin@aaranyak-demo.org` … `auditor@aaranyak-demo.org`,
+  login per RFP role (`admin@demo.xetalabs.com` … `auditor@demo.xetalabs.com`,
   all password `Demo@1234` — not `aaranyak.org` itself, so these can't be
   mistaken for real staff emails, and deliberately not a reserved TLD like
   `.test`/`.example` either, since `EmailStr` rejects those as non-routable),
@@ -274,7 +295,7 @@ authoritative, re-read it.** As a rough map at last update:
 `backend/scripts/seed_demo.py` (idempotent) creates one login per role, a
 small org structure, and sample records in every module. Password for every
 seeded login is `Demo@1234`; combined with `DEV_FIXED_OTP = "000000"`, any
-MFA-required role (`admin`, `hr_admin`, `finance`, `executive`) can be
+MFA-required role (`admin`, `hr_admin`, `finance`) can be
 logged into with that fixed code — no need to read `mailer.OUTBOX`.
 
 ## Attribution

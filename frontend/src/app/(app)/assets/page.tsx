@@ -121,7 +121,7 @@ export default function AssetsPage() {
   }
 
   return (
-    <div className="grid gap-5 max-w-6xl">
+    <div className="grid gap-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
@@ -146,7 +146,7 @@ export default function AssetsPage() {
 
       {error && <div className="card chip-bad">{error}</div>}
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         <AssetStatTile label="In store" value={counts.in_store ?? 0} tone="mute" />
         <AssetStatTile label="Issued" value={counts.issued ?? 0} tone="ok" />
         <AssetStatTile label="Pending return" value={counts.pending_return_approval ?? 0} tone="warn" />
@@ -232,28 +232,28 @@ export default function AssetsPage() {
           <tbody>
             {filtered.map((a) => (
               <tr key={a.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-                <td className="py-2 font-mono text-xs">{a.asset_code}</td>
-                <td className="py-2 font-medium">{a.name}</td>
-                <td className="py-2">{a.category.replace(/_/g, " ")}</td>
-                <td className="py-2">{a.custodian_name ?? "—"}</td>
-                <td className="py-2">{a.condition.replace(/_/g, " ")}</td>
-                <td className="py-2">
+                <td className="py-3 font-mono text-xs">{a.asset_code}</td>
+                <td className="py-3 font-medium">{a.name}</td>
+                <td className="py-3">{a.category.replace(/_/g, " ")}</td>
+                <td className="py-3">{a.custodian_name ?? "—"}</td>
+                <td className="py-3">{a.condition.replace(/_/g, " ")}</td>
+                <td className="py-3">
                   <span className={`chip ${STATUS_CHIP[a.status] ?? "chip-mute"}`}>{a.status.replace(/_/g, " ")}</span>
                 </td>
                 {(canEdit || canDelete) && (
-                  <td className="py-2 text-right whitespace-nowrap">
+                  <td className="py-3 text-right whitespace-nowrap">
                     {canEdit && a.status === "in_store" && (
-                      <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => setIssueFor(a)}>
+                      <button className="btn btn-ghost h-10 px-3 text-xs" onClick={() => setIssueFor(a)}>
                         Issue
                       </button>
                     )}
                     {canEdit && a.status === "issued" && (
-                      <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => returnAsset(a)}>
+                      <button className="btn btn-ghost h-10 px-3 text-xs" onClick={() => returnAsset(a)}>
                         Return
                       </button>
                     )}
                     {canDelete && a.status === "in_store" && (
-                      <button className="btn btn-ghost h-7 px-2 text-xs" style={{ color: "var(--color-bad)" }} onClick={() => dispose(a)}>
+                      <button className="btn btn-ghost h-10 px-3 text-xs" style={{ color: "var(--color-bad)" }} onClick={() => dispose(a)}>
                         Dispose
                       </button>
                     )}

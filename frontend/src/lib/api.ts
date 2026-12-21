@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Fetch wrapper for the Aaranyak HRMS backend (FastAPI, see
+ * Fetch wrapper for the Xetalabs HRMS backend (FastAPI, see
  * backend/app/routers/*). The backend runs on port 8010 in dev — see
  * CLAUDE.md ("8010, not 8002 — AVFU uses 8002") — overridable via
  * NEXT_PUBLIC_API_BASE_URL (see .env.example at the project root).
@@ -10,7 +10,7 @@ const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ||
   "http://localhost:8010";
 
-const TOKEN_KEY = "aaranyak_token";
+const TOKEN_KEY = "xetalabs_token";
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
@@ -43,9 +43,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
 
-  if (res.status === 401) {
+  // A 401 from the sign-in calls means a wrong password or code, not an ended session.
+  if (res.status === 401 && !/^\/api\/auth\/(login|verify-otp)$/.test(path)) {
     clearToken();
-    if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+    if (typeof window !== "undefined" && !/^\/(login|field)/.test(window.location.pathname)) {
       window.location.href = "/login";
     }
     throw new ApiError("Session expired. Please sign in again.", 401);
@@ -55,7 +56,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     let detail = "Something went wrong";
     try {
       const body = await res.json();
-      detail = body.detail || detail;
+      detail = Array.isArray(body.detail) ? body.detail.map((d: { msg: string }) => d.msg).join(". ") : body.detail || detail;
     } catch {
       /* ignore */
     }
@@ -111,6 +112,18 @@ export async function downloadFile(path: string): Promise<void> {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+/** Opens a protected image in a new tab; a plain link can't carry the sign-in token. */
+export async function openFile(path: string): Promise<void> {
+  const tab = window.open("", "_blank"); // before the await, or the browser blocks it as a pop-up
+  const res = await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+  if (!res.ok) {
+    tab?.close();
+    throw new ApiError("Could not open the file", res.status);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  if (tab) tab.location.href = url;
 }
 
 export { API_BASE_URL };

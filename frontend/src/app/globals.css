@@ -1,96 +1,66 @@
 @import "tailwindcss";
 
-/* ============================================================
-   Aaranyak HRMS — River teal / golden langur amber design system.
-   Tokens mirrored from design/tokens.css (the canonical source —
-   see design/index.html for the approved screen mockups). Keep
-   these two files in sync if the palette ever changes.
-   ============================================================ */
+/* Xetalabs HRMS: black and white from the logo, cobalt from xetalabs.com. */
 @theme {
-  /* colour */
-  --color-bg: #f4f4ef;
+  --color-bg: #f5f6fa;
   --color-surface: #ffffff;
-  --color-surface-2: #ecede6;
-  --color-ink: #1a2124;
-  --color-ink-soft: #4a5558;
-  --color-ink-faint: #7b8689;
-  --color-line: #d9dbd2;
-  --color-primary: #0e6b6b; /* river teal */
+  --color-surface-2: #eceef5;
+  --color-ink: #12141c;
+  --color-ink-soft: #474c5e;
+  --color-ink-faint: #666d82;
+  --color-line: #dcdfe9;
+  --color-primary: #0033c3;
   --color-primary-ink: #ffffff;
-  --color-primary-tint: #dcecea;
-  --color-accent: #c47e12; /* golden langur amber */
-  --color-accent-tint: #f6e8cf;
-  --color-ok: #2f7a4b;
-  --color-ok-tint: #dff0e4;
-  --color-warn: #a76a00;
-  --color-warn-tint: #f7ebd2;
-  --color-bad: #b23b25;
-  --color-bad-tint: #f7e0db;
+  --color-primary-tint: #e3e9fd;
+  --color-accent: #b321bd;
+  --color-accent-tint: #f8e3fa;
+  --color-ok: #1d7040;
+  --color-ok-tint: #dff2e6;
+  --color-warn: #8a5600;
+  --color-warn-tint: #fbedd0;
+  --color-bad: #b3261e;
+  --color-bad-tint: #fbe3e1;
 
-  /* type */
-  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
-  --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-display: var(--font-bricolage), "Segoe UI", sans-serif;
+  --font-body: var(--font-public-sans), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
 
-  /* shape */
   --radius-sm: 6px;
   --radius: 10px;
   --radius-lg: 16px;
+  --shadow-card: 0 1px 2px rgb(18 20 28 / 0.06), 0 8px 28px rgb(18 20 28 / 0.12);
 
-  --shadow-aaranyak: 0 1px 2px rgb(20 30 32 / 0.06), 0 4px 16px rgb(20 30 32 / 0.06);
-
-  /* type scale bumped up — default Tailwind sizes read too small across the app */
-  --text-xs: 0.8125rem;
-  --text-sm: 0.9375rem;
-  --text-base: 1.0625rem;
-  --text-lg: 1.1875rem;
-  --text-xl: 1.375rem;
-  --text-2xl: 1.625rem;
+  /* rem is 17px (see html below) */
+  --text-xs: 0.88rem;
+  --text-sm: 0.97rem;
+  --text-base: 1.06rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.4rem;
+  --text-2xl: 1.75rem;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --color-bg: #0f1517;
-    --color-surface: #172024;
-    --color-surface-2: #1e2a2e;
-    --color-ink: #e5ebea;
-    --color-ink-soft: #b1bdbc;
-    --color-ink-faint: #7f8d8d;
-    --color-line: #2c3a3e;
-    --color-primary: #4bb3aa;
-    --color-primary-ink: #0b1a1a;
-    --color-primary-tint: #173634;
-    --color-accent: #e3a43b;
-    --color-accent-tint: #3a2e17;
-    --color-ok: #5fbf83;
-    --color-ok-tint: #18301f;
-    --color-warn: #e2a648;
-    --color-warn-tint: #352a14;
-    --color-bad: #ec7d66;
-    --color-bad-tint: #3a1d17;
+  :root {
+    --color-bg: #0b0d14;
+    --color-surface: #141824;
+    --color-surface-2: #1f2435;
+    --color-ink: #eceef6;
+    --color-ink-soft: #b7bdce;
+    --color-ink-faint: #929ab0;
+    --color-line: #2b3146;
+    --color-primary: #8aa4ff;
+    --color-primary-ink: #0a1030;
+    --color-primary-tint: #1c2750;
+    --color-accent: #f08bf7;
+    --color-accent-tint: #38183b;
+    --color-ok: #6fcf93;
+    --color-ok-tint: #16321f;
+    --color-warn: #e8b256;
+    --color-warn-tint: #382a10;
+    --color-bad: #f2897f;
+    --color-bad-tint: #3d1a17;
     color-scheme: dark;
   }
-}
-:root[data-theme="dark"] {
-  --color-bg: #0f1517;
-  --color-surface: #172024;
-  --color-surface-2: #1e2a2e;
-  --color-ink: #e5ebea;
-  --color-ink-soft: #b1bdbc;
-  --color-ink-faint: #7f8d8d;
-  --color-line: #2c3a3e;
-  --color-primary: #4bb3aa;
-  --color-primary-ink: #0b1a1a;
-  --color-primary-tint: #173634;
-  --color-accent: #e3a43b;
-  --color-accent-tint: #3a2e17;
-  --color-ok: #5fbf83;
-  --color-ok-tint: #18301f;
-  --color-warn: #e2a648;
-  --color-warn-tint: #352a14;
-  --color-bad: #ec7d66;
-  --color-bad-tint: #3a1d17;
-  color-scheme: dark;
 }
 
 @layer base {
@@ -111,9 +81,36 @@
     letter-spacing: -0.01em;
     color: inherit;
   }
+  /* Lets wide tables scroll inside their card instead of widening the page. */
+  :where(.grid, .flex) > * {
+    min-width: 0;
+  }
+  th,
+  td {
+    padding-right: 1.25rem;
+    vertical-align: middle;
+  }
+  th {
+    white-space: nowrap;
+  }
+  @media (max-width: 1023px) {
+    td {
+      white-space: nowrap;
+    }
+  }
+  tbody tr:hover {
+    background: color-mix(in srgb, var(--color-surface-2) 45%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
   ::selection {
     background: var(--color-primary);
-    color: #fff;
+    color: var(--color-primary-ink);
   }
 }
 
@@ -122,11 +119,11 @@
     background: var(--color-surface);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-lg);
-    padding: 20px;
+    padding: clamp(16px, 2vw, 24px);
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 h-10 px-4 text-sm font-semibold transition-colors select-none whitespace-nowrap;
+    @apply shrink-0 inline-flex items-center justify-center gap-2 h-11 px-4 text-sm font-semibold transition-colors select-none whitespace-nowrap;
     border-radius: var(--radius);
     border: 1px solid transparent;
   }
@@ -150,12 +147,12 @@
     background: var(--color-surface-2);
   }
   .btn-lg {
-    @apply h-13 w-full text-base;
+    @apply h-14 w-full text-base;
     border-radius: var(--radius-lg);
   }
 
   .input {
-    @apply w-full h-11 px-3 text-base outline-none transition-colors;
+    @apply w-full h-12 px-3 text-base outline-none transition-colors;
     background: var(--color-surface);
     border: 1px solid var(--color-line);
     border-radius: var(--radius);
@@ -171,7 +168,7 @@
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 h-6 px-2.5 text-xs font-semibold rounded-full whitespace-nowrap;
+    @apply shrink-0 inline-flex items-center gap-1.5 min-h-7 px-3 text-xs font-semibold rounded-full whitespace-nowrap;
   }
   .chip-ok {
     background: var(--color-ok-tint);

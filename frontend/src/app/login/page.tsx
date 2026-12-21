@@ -2,8 +2,10 @@
 
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { ApiError } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { homeFor, useAuth } from "@/lib/auth";
 
 type Step = "credentials" | "otp";
 
@@ -23,11 +25,11 @@ export default function LoginPage() {
     setError(null);
     setBusy(true);
     try {
-      const { mfaRequired } = await login(email, password);
-      if (mfaRequired) {
+      const result = await login(email, password);
+      if (result.mfaRequired) {
         setStep("otp");
       } else {
-        router.replace("/dashboard");
+        router.replace(homeFor(result.user));
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not sign in");
@@ -41,8 +43,7 @@ export default function LoginPage() {
     setError(null);
     setBusy(true);
     try {
-      await verifyOtp(email, code);
-      router.replace("/dashboard");
+      router.replace(homeFor(await verifyOtp(email, code)));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not verify the code");
     } finally {
@@ -64,64 +65,26 @@ export default function LoginPage() {
         style={{
           border: "1px solid var(--color-line)",
           borderRadius: "var(--radius-lg)",
-          boxShadow: "var(--shadow-aaranyak)",
+          boxShadow: "var(--shadow-card)",
         }}
       >
         {/* Brand panel */}
-        <div
-          className="hidden md:flex flex-col justify-between p-10 relative overflow-hidden"
-          style={{ background: "var(--color-primary)", color: "var(--color-primary-ink)" }}
-        >
-          <div className="flex items-center gap-2.5">
-            <div
-              className="w-8 h-8 rounded-lg grid place-items-center font-bold"
-              style={{
-                background: "var(--color-primary-ink)",
-                color: "var(--color-primary)",
-                fontFamily: "var(--font-display)",
-              }}
-            >
-              A
-            </div>
-            <span className="font-semibold" style={{ fontFamily: "var(--font-display)" }}>
-              Aaranyak HRMS
-            </span>
+        <div className="hidden md:flex flex-col justify-between gap-16 p-10 relative overflow-hidden" style={{ background: "#000", color: "#fff" }}>
+          <Logo onDark />
+          <div className="relative">
+            <h2 className="text-4xl leading-tight max-w-[14ch]">Office and field teams in one place</h2>
+            <p className="mt-4 max-w-[36ch] text-base opacity-80">Attendance, leave, payroll and approvals, with a field app that keeps working when the network does not.</p>
           </div>
-          <div>
-            <h3
-              className="text-3xl leading-tight max-w-[14ch]"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              People, places and projects in one place
-            </h3>
-            <p className="mt-3 max-w-[40ch] opacity-85 text-sm">
-              Attendance, leave, approvals and staff records for every
-              division and field site.
-            </p>
-          </div>
-          <svg
-            className="absolute -right-10 -bottom-16 w-[420px] opacity-20"
-            viewBox="0 0 400 300"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <path d="M20 260 C 80 180, 160 220, 220 150 S 340 80, 390 40" />
-            <path d="M20 290 C 90 210, 170 250, 240 180 S 350 110, 400 80" />
-            <path d="M40 300 C 110 240, 190 280, 260 210 S 360 150, 410 120" />
+          <svg className="absolute -right-24 -top-10 w-80 opacity-15" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="5.9" aria-hidden>
+            <path d="M6 9a6.45 6.45 0 0 1 0 12.9M26 9a6.45 6.45 0 0 0 0 12.9" />
           </svg>
         </div>
 
         {/* Form panel */}
-        <div className="flex flex-col justify-center p-10 gap-4" style={{ background: "var(--color-surface)" }}>
+        <div className="flex flex-col justify-center p-6 sm:p-10 gap-6" style={{ background: "var(--color-surface)" }}>
+          <div className="md:hidden"><Logo /></div>
           {step === "credentials" ? (
             <form onSubmit={handleCredentials} className="grid gap-4">
-              <span
-                className="text-xs font-semibold uppercase"
-                style={{ color: "var(--color-accent)", fontFamily: "var(--font-mono)", letterSpacing: "0.06em" }}
-              >
-                Step 1 of 2
-              </span>
               <h4 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
                 Sign in
               </h4>
@@ -138,7 +101,7 @@ export default function LoginPage() {
                   className="input"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@aaranyak.org"
+                  placeholder="you@xetalabs.com"
                 />
               </div>
 
@@ -169,15 +132,12 @@ export default function LoginPage() {
               <span className="text-sm" style={{ color: "var(--color-ink-soft)" }}>
                 Forgot your password? Ask HR for a temporary one.
               </span>
+              <Link href="/field" className="text-sm font-semibold underline" style={{ color: "var(--color-primary)" }}>
+                Working on site? Open the field app
+              </Link>
             </form>
           ) : (
             <form onSubmit={handleOtp} className="grid gap-4">
-              <span
-                className="text-xs font-semibold uppercase"
-                style={{ color: "var(--color-accent)", fontFamily: "var(--font-mono)", letterSpacing: "0.06em" }}
-              >
-                Step 2 of 2
-              </span>
               <h4 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
                 Enter the code
               </h4>

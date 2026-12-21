@@ -97,7 +97,7 @@ export default function DashboardPage() {
 
       {data && (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="flex flex-wrap gap-3 [&>*]:flex-[1_1_9.5rem]">
             <StatCard
               icon={Users}
               label="Active employees"
@@ -132,7 +132,7 @@ export default function DashboardPage() {
             />
           </div>
 
-          <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
+          <div className="grid gap-5 xl:grid-cols-[1.15fr_1fr]">
             <div className="card">
               <h3 className="text-base font-semibold mb-3">Attendance by division</h3>
               {data.attendance_by_division.length > 0 ? (
@@ -143,7 +143,7 @@ export default function DashboardPage() {
                       return (
                         <div key={row.division} className="flex items-center gap-3">
                           <span
-                            className="w-36 text-sm truncate flex-none"
+                            className="w-28 sm:w-48 text-sm flex-none"
                             style={{ color: "var(--color-ink-soft)" }}
                           >
                             {row.division}
@@ -308,11 +308,11 @@ function StatCard({
       </div>
       <div className="min-w-0">
         <div className="text-2xl font-bold leading-tight">{value}</div>
-        <div className="text-xs truncate" style={{ color: "var(--color-ink-faint)" }}>
+        <div className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
           {label}
         </div>
         {sub && (
-          <div className="text-xs truncate" style={{ color: "var(--color-ink-faint)" }}>
+          <div className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
             {sub}
           </div>
         )}

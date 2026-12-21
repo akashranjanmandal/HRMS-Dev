@@ -45,7 +45,7 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="grid gap-5 max-w-5xl">
+    <div className="grid gap-6">
       <div>
         <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
           Reports
@@ -88,8 +88,8 @@ export default function ReportsPage() {
           </p>
         </div>
         <div className="flex gap-2 items-end flex-wrap">
-          <input className="input w-28" type="number" value={month} min={1} max={12} onChange={(e) => setMonth(Number(e.target.value))} />
-          <input className="input w-28" type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} />
+          <input className="input w-32" type="number" value={month} min={1} max={12} onChange={(e) => setMonth(Number(e.target.value))} />
+          <input className="input w-32" type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} />
           <button className="btn btn-ghost" onClick={() => show("Attendance summary", `/api/reports/attendance-summary/preview?year=${year}&month=${month}`)}>
             <Eye size={16} /> Preview
           </button>
@@ -107,7 +107,7 @@ export default function ReportsPage() {
           </p>
         </div>
         <div className="flex gap-2 items-end flex-wrap">
-          <input className="input w-28" type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} />
+          <input className="input w-32" type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} />
           <button className="btn btn-ghost" onClick={() => show("Leave register", `/api/reports/leave-register/preview?year=${year}`)}>
             <Eye size={16} /> Preview
           </button>
@@ -143,7 +143,7 @@ export default function ReportsPage() {
           <div className="card grid gap-3 w-full max-w-3xl max-h-[80vh] overflow-auto">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">{preview.title}</h3>
-              <button className="btn btn-ghost h-8 w-8 p-0" onClick={() => setPreview(null)}>
+              <button className="btn btn-ghost h-11 w-11 p-0" onClick={() => setPreview(null)}>
                 <X size={16} />
               </button>
             </div>

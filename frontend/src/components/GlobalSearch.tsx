@@ -65,11 +65,12 @@ export function GlobalSearch() {
   }
 
   return (
-    <div ref={containerRef} className="relative flex-1 max-w-sm">
+    <div ref={containerRef} className="relative flex-1 max-w-xl">
       <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--color-ink-faint)" }} />
       <input
-        className="input pl-9 h-9 text-sm"
-        placeholder="Search people, requests, assets…"
+        className="input pl-9 h-11 text-sm"
+        placeholder="Search"
+        aria-label="Search people, requests, assets"
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -84,7 +85,7 @@ export function GlobalSearch() {
       {open && query.trim().length >= 2 && (
         <div
           className="absolute left-0 right-0 mt-1.5 rounded-lg shadow-lg overflow-hidden z-50"
-          style={{ background: "var(--color-surface)", border: "1px solid var(--color-line)", boxShadow: "var(--shadow-aaranyak)" }}
+          style={{ background: "var(--color-surface)", border: "1px solid var(--color-line)", boxShadow: "var(--shadow-card)" }}
         >
           {results.length === 0 && !loading && (
             <p className="text-sm py-4 px-3 text-center" style={{ color: "var(--color-ink-faint)" }}>
@@ -95,7 +96,7 @@ export function GlobalSearch() {
             {Object.entries(grouped).map(([kind, items]) => (
               <div key={kind}>
                 <div
-                  className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide"
+                  className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide"
                   style={{ color: "var(--color-ink-faint)", background: "var(--color-surface-2)" }}
                 >
                   {KIND_LABEL[kind] ?? kind}

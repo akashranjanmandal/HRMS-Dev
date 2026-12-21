@@ -99,7 +99,7 @@ export default function AppraisalPage() {
   }
 
   return (
-    <div className="grid gap-5 max-w-5xl">
+    <div className="grid gap-6">
       <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
         Performance Appraisal
       </h1>
@@ -107,7 +107,7 @@ export default function AppraisalPage() {
       {error && <div className="card chip-bad">{error}</div>}
 
       {canApprove && queue.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
           <AppraisalStatTile label="Self-assessment" value={stageCounts.self_assessment ?? 0} tone="warn" />
           <AppraisalStatTile label="Supervisor review" value={stageCounts.supervisor_review ?? 0} tone="info" />
           <AppraisalStatTile label="Division Head review" value={stageCounts.division_head_review ?? 0} tone="info" />
@@ -134,7 +134,7 @@ export default function AppraisalPage() {
                 </div>
                 {r.stage === "self_assessment" && (
                   <button
-                    className="btn btn-ghost h-8 px-3 text-xs"
+                    className="btn btn-ghost h-10 px-4 text-xs"
                     onClick={() => {
                       setActive(r);
                       setSelfText("");
@@ -171,15 +171,15 @@ export default function AppraisalPage() {
                 <tbody>
                   {queue.map((r) => (
                     <tr key={r.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-                      <td className="py-2 font-medium">{r.employee_name}</td>
-                      <td className="py-2">{r.cycle_name}</td>
-                      <td className="py-2">
+                      <td className="py-3 font-medium">{r.employee_name}</td>
+                      <td className="py-3">{r.cycle_name}</td>
+                      <td className="py-3">
                         <span className={`chip ${STAGE_CHIP[r.stage]}`}>{r.stage.replace(/_/g, " ")}</span>
                       </td>
-                      <td className="py-2 text-right">
+                      <td className="py-3 text-right">
                         {(r.stage === "supervisor_review" || r.stage === "division_head_review") && (
                           <button
-                            className="btn btn-ghost h-7 px-2 text-xs"
+                            className="btn btn-ghost h-10 px-3 text-xs"
                             onClick={() => {
                               setActive(r);
                               setComments("");
@@ -256,7 +256,7 @@ function RatingPicker({ value, onChange }: { value: number; onChange: (v: number
         <button
           key={n}
           type="button"
-          className="w-9 h-9 rounded-lg text-sm font-semibold"
+          className="w-11 h-11 rounded-lg text-sm font-semibold"
           style={{
             background: value === n ? "var(--color-primary)" : "var(--color-surface-2)",
             color: value === n ? "var(--color-primary-ink)" : "var(--color-ink-soft)",

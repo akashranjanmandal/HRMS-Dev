@@ -22,12 +22,12 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   permission?: string;
-  /** Shown on the mobile bottom tab bar (max 5 recommended). */
+  /** Gets its own tab on phones; everything else is under More. */
   mobile?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, mobile: true },
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "report:view", mobile: true },
   // Approvals has no single permission code of its own — it's a view onto
   // whichever *:approve codes the signed-in role holds (see
   // backend/app/core/permissions.py). Gate on any one of them.
@@ -38,7 +38,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/recruitment", label: "Recruitment", icon: UserPlus, permission: "recruitment:view" },
   { href: "/appraisal", label: "Appraisal", icon: Star, permission: "appraisal:view" },
   { href: "/assets", label: "Assets", icon: Package, permission: "asset:view" },
-  { href: "/payroll", label: "Payroll", icon: Wallet, permission: "payroll:view", mobile: true },
+  { href: "/payroll", label: "Payroll", icon: Wallet, permission: "payroll:view" },
   { href: "/reports", label: "Reports", icon: FileBarChart, permission: "report:view" },
   { href: "/admin", label: "Admin", icon: ShieldCheck, permission: "user:view" },
 ];

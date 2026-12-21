@@ -7,3 +7,6 @@ uploads/
 node_modules/
 .next/
 .DS_Store
+
+# The backend is its own repository, checked out here for local work.
+backend/

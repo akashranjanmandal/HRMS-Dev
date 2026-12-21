@@ -91,7 +91,7 @@ export default function PayrollPage() {
   }
 
   return (
-    <div className="grid gap-5 max-w-6xl">
+    <div className="grid gap-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
@@ -209,11 +209,11 @@ export default function PayrollPage() {
                     {selected.payslip_count} payslips · ₹{selected.total_net.toLocaleString()} net
                   </p>
                 </div>
-                <div className="flex gap-2 items-center">
+                <div className="flex flex-wrap gap-2 items-center">
                   <div className="relative">
                     <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--color-ink-faint)" }} />
                     <input
-                      className="input pl-8 h-8 text-xs w-40"
+                      className="input pl-9 h-11 text-sm w-full sm:w-56"
                       placeholder="Search payslips…"
                       value={payslipQuery}
                       onChange={(e) => setPayslipQuery(e.target.value)}
@@ -251,11 +251,11 @@ export default function PayrollPage() {
                   <tbody>
                     {filteredPayslips.map((p) => (
                       <tr key={p.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-                        <td className="py-2">{p.employee_name}</td>
-                        <td className="py-2">{p.division_name ?? "—"}</td>
-                        <td className="py-2">{p.loss_of_pay_days}</td>
-                        <td className="py-2">₹{p.gross.toLocaleString()}</td>
-                        <td className="py-2 font-semibold">₹{p.net.toLocaleString()}</td>
+                        <td className="py-3">{p.employee_name}</td>
+                        <td className="py-3">{p.division_name ?? "—"}</td>
+                        <td className="py-3">{p.loss_of_pay_days}</td>
+                        <td className="py-3">₹{p.gross.toLocaleString()}</td>
+                        <td className="py-3 font-semibold">₹{p.net.toLocaleString()}</td>
                       </tr>
                     ))}
                   </tbody>

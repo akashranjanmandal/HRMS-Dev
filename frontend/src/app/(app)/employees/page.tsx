@@ -62,7 +62,7 @@ export default function EmployeesPage() {
   });
 
   return (
-    <div className="grid gap-5 max-w-6xl">
+    <div className="grid gap-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
@@ -124,12 +124,12 @@ export default function EmployeesPage() {
           <tbody>
             {filtered.map((e) => (
               <tr key={e.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-                <td className="py-2 font-mono text-xs">{e.employee_code}</td>
-                <td className="py-2 font-medium">{e.full_name}</td>
-                <td className="py-2">{e.designation || "—"}</td>
-                <td className="py-2">{divisionName(e.division_id)}</td>
-                <td className="py-2">{e.employment_category.replace(/_/g, " ")}</td>
-                <td className="py-2">
+                <td className="py-3 font-mono text-xs">{e.employee_code}</td>
+                <td className="py-3 font-medium">{e.full_name}</td>
+                <td className="py-3">{e.designation || "—"}</td>
+                <td className="py-3">{divisionName(e.division_id)}</td>
+                <td className="py-3">{e.employment_category.replace(/_/g, " ")}</td>
+                <td className="py-3">
                   <span className={`chip ${STATUS_CHIP[e.status] ?? "chip-mute"}`}>{e.status.replace(/_/g, " ")}</span>
                 </td>
               </tr>

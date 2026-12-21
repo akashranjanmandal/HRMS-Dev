@@ -109,13 +109,13 @@ export default function LeavePage() {
   }
 
   return (
-    <div className="grid gap-5 max-w-6xl">
+    <div className="grid gap-6">
       <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
         Leave
       </h1>
 
       {balances.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
           {balances.map((b) => (
             <div key={b.leave_type_id} className="card flex items-center justify-between">
               <span className="text-sm font-medium" style={{ color: "var(--color-ink-soft)" }}>
@@ -202,7 +202,7 @@ export default function LeavePage() {
                 <h3 className="text-base font-semibold">Team applications</h3>
                 <div className="relative">
                   <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--color-ink-faint)" }} />
-                  <input className="input pl-8 h-8 text-xs w-48" placeholder="Search employee, type…" value={teamQuery} onChange={(e) => setTeamQuery(e.target.value)} />
+                  <input className="input pl-9 h-11 text-sm w-full sm:w-60" placeholder="Search employee, type…" value={teamQuery} onChange={(e) => setTeamQuery(e.target.value)} />
                 </div>
               </div>
               <div className="flex gap-1.5 flex-wrap mb-3">
@@ -252,19 +252,19 @@ function ApplicationTable({
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-              {showEmployee && <td className="py-2">{r.employee_name}</td>}
-              <td className="py-2">{r.leave_type_name}</td>
-              <td className="py-2">
+              {showEmployee && <td className="py-3">{r.employee_name}</td>}
+              <td className="py-3">{r.leave_type_name}</td>
+              <td className="py-3">
                 {r.start_date} → {r.end_date}
               </td>
-              <td className="py-2">{r.days}</td>
-              <td className="py-2">
+              <td className="py-3">{r.days}</td>
+              <td className="py-3">
                 <span className={`chip ${STATUS_CHIP[r.status] ?? "chip-mute"}`}>{r.status}</span>
               </td>
               {onCancel && (
-                <td className="py-2 text-right">
+                <td className="py-3 text-right">
                   {r.status === "pending" && (
-                    <button className="btn btn-ghost h-7 px-2 text-xs" onClick={() => onCancel(r.id)}>
+                    <button className="btn btn-ghost h-10 px-3 text-xs" onClick={() => onCancel(r.id)}>
                       Cancel
                     </button>
                   )}

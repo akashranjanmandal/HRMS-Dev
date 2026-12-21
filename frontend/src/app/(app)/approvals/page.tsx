@@ -83,7 +83,7 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <div className="grid gap-5 max-w-6xl">
+    <div className="grid gap-6">
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
@@ -96,11 +96,11 @@ export default function ApprovalsPage() {
         <div className="flex items-center gap-2">
           <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--color-ink-faint)" }} />
-            <input className="input pl-8 h-8 text-xs w-48" placeholder="Search requests…" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className="input pl-9 h-11 text-sm w-full sm:w-60" placeholder="Search requests…" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
           <div className="flex rounded-lg overflow-hidden" style={{ border: "1px solid var(--color-line)" }}>
             <button
-              className="h-8 px-3 text-xs font-semibold"
+              className="h-10 px-4 text-xs font-semibold"
               style={{
                 background: view === "board" ? "var(--color-primary-tint)" : "var(--color-surface)",
                 color: view === "board" ? "var(--color-primary)" : "var(--color-ink-soft)",
@@ -110,7 +110,7 @@ export default function ApprovalsPage() {
               Board
             </button>
             <button
-              className="h-8 px-3 text-xs font-semibold"
+              className="h-10 px-4 text-xs font-semibold"
               style={{
                 background: view === "list" ? "var(--color-primary-tint)" : "var(--color-surface)",
                 color: view === "list" ? "var(--color-primary)" : "var(--color-ink-soft)",
@@ -214,7 +214,7 @@ function ApprovalCard({
         </div>
       )}
 
-      <input className="input h-9 text-sm" placeholder="Remark (optional)" value={remark} onChange={(e) => onRemarkChange(e.target.value)} />
+      <input className="input h-11 text-sm" placeholder="Remark (optional)" value={remark} onChange={(e) => onRemarkChange(e.target.value)} />
 
       <div className="flex gap-2">
         <button className="btn btn-primary flex-1" disabled={busy} onClick={() => onDecide(r.id, "approve")}>

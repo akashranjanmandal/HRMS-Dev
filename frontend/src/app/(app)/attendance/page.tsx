@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, MapPin, LogIn, LogOut, Search } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { FieldActivity } from "@/components/FieldActivity";
 
 interface AttendanceRecord {
   id: number;
@@ -51,7 +52,7 @@ export default function AttendancePage() {
 
   const [register, setRegister] = useState<AttendanceRecord[]>([]);
   const [registerQuery, setRegisterQuery] = useState("");
-  const [registerDate, setRegisterDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [registerDate, setRegisterDate] = useState(() => new Date().toLocaleDateString("en-CA"));
 
   const load = () => {
     api.get<AttendanceRecord | null>("/api/attendance/today").then(setToday).catch(() => {});
@@ -143,7 +144,7 @@ export default function AttendancePage() {
   }
 
   return (
-    <div className="grid gap-5 max-w-6xl">
+    <div className="grid gap-6">
       <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
         Attendance
       </h1>
@@ -259,14 +260,14 @@ export default function AttendancePage() {
               <tbody>
                 {history.map((r) => (
                   <tr key={r.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-                    <td className="py-2">{r.work_date}</td>
-                    <td className="py-2">{r.site_name ?? "—"}</td>
-                    <td className="py-2">
+                    <td className="py-3">{r.work_date}</td>
+                    <td className="py-3">{r.site_name ?? "—"}</td>
+                    <td className="py-3">
                       {r.check_in_at ? new Date(r.check_in_at).toLocaleTimeString() : "—"}
                       {" / "}
                       {r.check_out_at ? new Date(r.check_out_at).toLocaleTimeString() : "—"}
                     </td>
-                    <td className="py-2">
+                    <td className="py-3">
                       <span className={`chip ${STATUS_CHIP[r.status] ?? "chip-mute"}`}>{r.status.replace(/_/g, " ")}</span>
                     </td>
                   </tr>
@@ -277,16 +278,18 @@ export default function AttendancePage() {
         )}
       </div>
 
+      <FieldActivity />
+
       {canApprove && (
         <div className="card">
           <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
             <h3 className="text-base font-semibold">Team register</h3>
             <div className="flex items-center gap-2">
-              <input type="date" className="input h-8 text-xs w-36" value={registerDate} onChange={(e) => setRegisterDate(e.target.value)} />
+              <input type="date" className="input h-11 text-sm w-44" value={registerDate} onChange={(e) => setRegisterDate(e.target.value)} />
               <div className="relative">
                 <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--color-ink-faint)" }} />
                 <input
-                  className="input pl-8 h-8 text-xs w-48"
+                  className="input pl-9 h-11 text-sm w-full sm:w-60"
                   placeholder="Search employee…"
                   value={registerQuery}
                   onChange={(e) => setRegisterQuery(e.target.value)}
@@ -320,14 +323,14 @@ export default function AttendancePage() {
                 <tbody>
                   {filteredRegister.map((r) => (
                     <tr key={r.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-                      <td className="py-2 font-medium">{r.employee_name}</td>
-                      <td className="py-2">{r.site_name ?? "—"}</td>
-                      <td className="py-2">
+                      <td className="py-3 font-medium">{r.employee_name}</td>
+                      <td className="py-3">{r.site_name ?? "—"}</td>
+                      <td className="py-3">
                         {r.check_in_at ? new Date(r.check_in_at).toLocaleTimeString() : "—"}
                         {" / "}
                         {r.check_out_at ? new Date(r.check_out_at).toLocaleTimeString() : "—"}
                       </td>
-                      <td className="py-2">
+                      <td className="py-3">
                         <span className={`chip ${STATUS_CHIP[r.status] ?? "chip-mute"}`}>{r.status.replace(/_/g, " ")}</span>
                       </td>
                     </tr>

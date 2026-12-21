@@ -18,6 +18,9 @@ export interface CurrentUser {
   permissions: string[];
 }
 
+/** The first page someone can actually use: the dashboard needs report:view. */
+export const homeFor = (user: CurrentUser) => (user.permissions.includes("report:view") ? "/dashboard" : "/attendance");
+
 /** Mirrors LoginOut in backend/app/schemas/auth.py. */
 interface LoginOut {
   mfa_required: boolean;
@@ -28,7 +31,7 @@ interface AuthState {
   user: CurrentUser | null;
   loading: boolean;
   /** Step 1: email + password. Returns true when an OTP step is required. */
-  login: (email: string, password: string) => Promise<{ mfaRequired: boolean }>;
+  login: (email: string, password: string) => Promise<{ mfaRequired: true } | { mfaRequired: false; user: CurrentUser }>;
   /** Step 2: email + the emailed one-time code. */
   verifyOtp: (email: string, code: string) => Promise<CurrentUser>;
   logout: () => Promise<void>;
@@ -67,11 +70,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const res = await api.post<LoginOut>("/api/auth/login", { email, password });
     if (res.mfa_required || !res.access_token) {
-      return { mfaRequired: true };
+      return { mfaRequired: true as const };
     }
     setToken(res.access_token);
-    setUser(await api.get<CurrentUser>("/api/auth/me"));
-    return { mfaRequired: false };
+    const me = await api.get<CurrentUser>("/api/auth/me");
+    setUser(me);
+    return { mfaRequired: false as const, user: me };
   }, []);
 
   const verifyOtp = useCallback(async (email: string, code: string) => {
