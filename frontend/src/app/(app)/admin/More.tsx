@@ -81,7 +81,7 @@ function ReviewForm({ now }: { now: Settings }) {
 }
 
 interface Result { rows: number; ready: number; saved: boolean; problems: { row: number; column: string; problem: string }[] }
-const KINDS: [string, string][] = [["employees", "Employees"], ["salaries", "Salaries"], ["leave_balances", "Leave balances"], ["assets", "Assets"]];
+const KINDS: [string, string][] = [["employees", "Employees"], ["salaries", "Salaries"], ["leave_balances", "Leave balances"], ["assets", "Assets"], ["projects", "Projects"], ["tasks", "Project tasks"]];
 
 export function Import() {
   const [kind, setKind] = useState("employees");

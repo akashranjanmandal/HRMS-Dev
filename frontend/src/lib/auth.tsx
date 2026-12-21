@@ -7,7 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { api, ApiError, clearToken, getToken, setToken } from "./api";
+import { api, ApiError, clearToken, getToken, loginPage, setToken } from "./api";
 import { clearCache } from "./data";
 
 /** Mirrors MeOut in backend/app/schemas/auth.py. */
@@ -119,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearToken();
     clearCache();
     setUser(null);
-    window.location.href = "/login";
+    window.location.href = loginPage();
   }, []);
 
   const hasPermission = useCallback(

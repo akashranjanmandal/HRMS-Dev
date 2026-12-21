@@ -40,6 +40,14 @@ new Claude session never has to re-derive what's already been decided.
 - **Reports** are entries in `REPORTS` in `routers/report.py`; add one there and the screen picks it up.
 - `core/database.OneConnectionEach` limits requests to the connection pool. Removing it freezes the server under load.
 - New columns are added to an existing database at start-up (`auto_migrate`), with the model's default.
+- **Project app** is a second front door on the same system: `/projects` (own sign-in, menu, pages), API `/api/pma`,
+  code in `backend/app/pma/` and `components/projects/`, tables `pma_*`. HRMS and PMA are treated as separate
+  products, so read HRMS data only through `app/pma/directory.py`.
+  - People on a project always see it. Planning needs `project:edit`, deciding `project:approve`, money `project_budget:*`
+    (not project leads, per the RFP).
+  - Timesheets go through the HRMS approval engine (`RequestType.timesheet`, `ApproverKind.supervisor`).
+  - Monthly reports are drafted from tasks and hours (`drafting.py`); the section list is editable in the app.
+- A role that is given confidential access also needs an email code (`needs_code`).
 - Public pages without a login: `/jobs`, `/join?token=`.
 - Scripts: `backup.py save|check`, `load_test.py` (own database and server, localhost only).
 
@@ -287,7 +295,7 @@ authoritative, re-read it.** As a rough map at last update:
   one). See CHECKLIST.md Phase 11 for the itemised list.
 - **Explicitly deferred by the user:** Phase 10 (migration tooling,
   security/load testing, deployment, UAT) — skip this until told otherwise.
-- **Not built:** the Project Management Application, a separate part of the RFP.
+- **Project Management Application:** built, see `/projects` at the top of this file.
 
 ## Demo data
 

@@ -2,48 +2,27 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Menu, Smartphone, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { FolderKanban, LogOut, Menu, Smartphone, X } from "lucide-react";
 import { homeFor, useAuth } from "@/lib/auth";
 import { can, NAV_ITEMS } from "@/components/nav";
-import { ChangePassword } from "@/components/ChangePassword";
-import { FullLoader } from "@/components/Loader";
-import { Problem } from "@/components/ui";
+import { Gate } from "@/components/Gate";
 import { GlobalSearch } from "@/components/GlobalSearch";
 import { Logo } from "@/components/Logo";
 import { Notifications } from "@/components/Notifications";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { user, loading, unreachable, logout, refresh } = useAuth();
-  const router = useRouter();
+  return <Gate app="HRMS"><Shell>{children}</Shell></Gate>;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const { user, logout } = useAuth();
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => setMoreOpen(false), [pathname]);
 
-  useEffect(() => {
-    if (!loading && !user && !unreachable) router.replace("/login");
-  }, [loading, user, unreachable, router]);
-
-  if (unreachable) {
-    return (
-      <div className="min-h-dvh grid place-items-center p-6">
-        <div className="grid gap-6 justify-items-center"><Logo /><Problem message="The server is not answering right now." retry={refresh} /></div>
-      </div>
-    );
-  }
-  if (loading || !user) return <FullLoader />;
-  if (user.must_change_password) {
-    return (
-      <div className="min-h-dvh grid place-items-center p-4">
-        <div className="card w-full max-w-md grid gap-5">
-          <Logo />
-          <div><h1 className="text-2xl">Choose your own password</h1><p style={{ color: "var(--color-ink-soft)" }}>You signed in with a temporary one.</p></div>
-          <ChangePassword onDone={refresh} />
-        </div>
-      </div>
-    );
-  }
+  if (!user) return null;
 
   const visible = NAV_ITEMS.filter((item) => item.show(user));
   const page = NAV_ITEMS.find((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
@@ -59,8 +38,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     fontWeight: active ? 600 : 500,
   });
   const fieldLink = can(user, "attendance:create") && (
-    <Link href="/field" className="flex items-center gap-3 px-3 py-2.5 text-sm" style={linkStyle(false)}>
+    <Link href="/field" className="flex items-center gap-3 px-3 py-2 text-sm" style={linkStyle(false)}>
       <Smartphone size={19} /> Field app
+    </Link>
+  );
+
+  const projectsLink = (
+    <Link href="/projects" className="flex items-center gap-3 px-3 py-2 text-sm" style={linkStyle(false)}>
+      <FolderKanban size={19} /> Projects
     </Link>
   );
 
@@ -79,6 +64,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <Icon size={19} /> {label}
             </Link>
           ))}
+          {projectsLink}
           {fieldLink}
         </nav>
         <div className="flex items-center gap-2 px-2 pt-3 text-sm" style={{ borderTop: "1px solid var(--color-line)" }}>
@@ -133,6 +119,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                   <Icon size={20} /> {label}
                 </Link>
               ))}
+              {projectsLink}
               {fieldLink}
               <button className="flex items-center gap-3 px-3 py-3 text-sm" style={linkStyle(false)} onClick={() => logout()}>
                 <LogOut size={20} /> Sign out

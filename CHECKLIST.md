@@ -105,4 +105,4 @@ Rule: an item is ticked only when its tests pass. UI is built only after the cli
 - [x] 13.4 Audit trail screen and full coverage of changes
 - [x] 13.5 Data retention rules (DPDP Act)
 - [x] 13.6 User manuals
-- [ ] 13.7 Project Management Application (separate RFP part)
+- [x] 13.7 Project Management Application at `/projects`: plans, tasks, timesheets, budgets, monthly reports, dashboard

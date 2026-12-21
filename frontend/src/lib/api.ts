@@ -21,6 +21,9 @@ export function setToken(token: string) {
   localStorage.setItem(TOKEN_KEY, token);
 }
 
+/** Each app has its own sign-in page. */
+export const loginPage = () => (/^\/projects(\/|$)/.test(window.location.pathname) ? "/projects/login" : "/login");
+
 export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
@@ -62,8 +65,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   // A 401 from the sign-in calls means a wrong password or code, not an ended session.
   if (res.status === 401 && !/^\/api\/auth\/(login|verify-otp)$/.test(path)) {
     clearToken();
-    if (typeof window !== "undefined" && !/^\/(login|field)/.test(window.location.pathname)) {
-      window.location.href = "/login";
+    if (typeof window !== "undefined" && !/^\/(login|field|projects\/login)/.test(window.location.pathname)) {
+      window.location.href = loginPage();
     }
     throw new ApiError("Session expired. Please sign in again.", 401);
   }
@@ -117,7 +120,7 @@ export async function downloadFile(path: string): Promise<void> {
   const res = await fetch(`${API_BASE_URL}${path}`, { headers });
   if (res.status === 401) {
     clearToken();
-    window.location.href = "/login";
+    window.location.href = loginPage();
     return;
   }
   if (!res.ok) throw new ApiError((await res.json().catch(() => null))?.detail ?? "Could not download the file", res.status);

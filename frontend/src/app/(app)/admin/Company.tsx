@@ -12,7 +12,8 @@ const AreaMap = dynamic(() => import("@/components/AreaMap"), { ssr: false, load
 
 // ---------------------------------------------------------------- approval steps
 interface Flow { id: number; request_type: string; name: string; levels: { label: string; approver_kind: string; approver_role_code: string | null; approver_user_id: number | null }[] }
-const NEEDS: Record<string, string> = { leave: "leave:approve", attendance_regularisation: "attendance:approve", travel: "attendance:approve", asset_issue: "asset:approve", asset_return: "asset:approve", recruitment_vacancy: "recruitment:approve", recruitment_selection: "recruitment:approve" };
+const NEEDS: Record<string, string> = { leave: "leave:approve", attendance_regularisation: "attendance:approve", travel: "attendance:approve", asset_issue: "asset:approve", asset_return: "asset:approve", recruitment_vacancy: "recruitment:approve", recruitment_selection: "recruitment:approve", timesheet: "project:edit" };
+const SUPERVISOR = "supervisor"; // a step for whoever the person reports to, or who leads the project
 
 export function Steps() {
   const flows = useData<Flow[]>("/api/workflows");
@@ -25,12 +26,12 @@ export function Steps() {
 }
 
 function FlowRow({ flow, roles }: { flow: Flow; roles: Role[] }) {
-  const now = flow.levels.map((l) => l.approver_role_code ?? "");
+  const now = flow.levels.map((l) => (l.approver_kind === SUPERVISOR ? SUPERVISOR : l.approver_role_code ?? ""));
   const [steps, setSteps] = useState(now);
   const { busy, error, run } = useAction();
   const changed = steps.join() !== now.join();
   const cannot = steps.map((code) => roles.find((r) => r.code === code)).filter((r) => r && r.code !== "admin" && !r.permissions.includes(NEEDS[flow.request_type]));
-  const save = () => run(() => api.put(`/api/workflows/${flow.request_type}`, { name: flow.name, levels: steps.map((code) => ({ label: roles.find((r) => r.code === code)?.name, approver_kind: "role", approver_role_code: code })) }));
+  const save = () => run(() => api.put(`/api/workflows/${flow.request_type}`, { name: flow.name, levels: steps.map((code) => code === SUPERVISOR ? { label: "Supervisor or project lead", approver_kind: SUPERVISOR } : ({ label: roles.find((r) => r.code === code)?.name, approver_kind: "role", approver_role_code: code })) }));
   return (
     <div className="grid lg:grid-cols-[14rem_1fr] gap-4 py-5" style={{ borderBottom: "1px solid var(--color-line)" }}>
       <h3 className="font-semibold pt-2">{words(flow.request_type)}</h3>
@@ -39,7 +40,7 @@ function FlowRow({ flow, roles }: { flow: Flow; roles: Role[] }) {
           {steps.map((code, i) => (
             <span key={i} className="inline-flex items-center gap-2">
               {i > 0 && <span>then</span>}
-              <select className="input w-auto" aria-label={`Step ${i + 1}`} value={code} onChange={(e) => setSteps(steps.map((s, n) => (n === i ? e.target.value : s)))}>{!code && <option value="">Choose</option>}{roles.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select>
+              <select className="input w-auto" aria-label={`Step ${i + 1}`} value={code} onChange={(e) => setSteps(steps.map((s, n) => (n === i ? e.target.value : s)))}>{!code && <option value="">Choose</option>}{flow.request_type === "timesheet" && <option value={SUPERVISOR}>Supervisor or project lead</option>}{roles.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}</select>
               {steps.length > 1 && <button className="underline text-sm" onClick={() => setSteps(steps.filter((_, n) => n !== i))}>Remove</button>}
             </span>
           ))}

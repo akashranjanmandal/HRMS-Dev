@@ -7,6 +7,7 @@ import { useSlow, WAKING } from "./Loader";
 
 // ---------------------------------------------------------------- words
 const WORDS: Record<string, string> = {
+  todo: "To do", doing: "In progress", on_hold: "On hold", not_started: "Not started", submitted: "Sent",
   on_notice: "On notice", project_contract: "Project contract", it_equipment: "IT equipment", in_store: "In store", needs_repair: "Needs repair",
   pending_return_approval: "Return requested", pending_approval: "Waiting for approval", pending: "Waiting", supervisor_review: "With supervisor",
   division_head_review: "With division head", self_assessment: "Self assessment", returned: "Sent back", finalised: "Final", published: "Open",
@@ -24,6 +25,7 @@ export const readable = (text: string) => text.replace(/\d{4}-\d{2}-\d{2}/g, (d)
 const TONE: Record<string, string> = {
   active: "ok", present: "ok", approved: "ok", completed: "ok", published: "ok", finalised: "ok", issued: "ok", selected: "ok", done: "ok",
   pending: "warn", pending_approval: "warn", on_notice: "warn", pending_return_approval: "warn", returned: "warn", draft: "warn", needs_repair: "warn",
+  blocked: "bad", submitted: "warn", on_hold: "warn",
   Verified: "ok", accepted: "ok", received: "ok", sent: "warn", absent: "bad", rejected: "bad", disposed: "bad",
 };
 /** Status as a coloured dot and a word. */
