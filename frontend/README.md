@@ -30,6 +30,13 @@ uvicorn app.main:app --reload --port 8010
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8010` | Base URL of the FastAPI backend. **8010, not 8002** — AVFU's backend uses 8002, so both stacks can run side by side. |
 
+## Deploy on Netlify
+
+Import this repository. `netlify.toml` holds the build settings. Set
+`NEXT_PUBLIC_API_BASE_URL` to the backend's address first: it is built into the
+files, so changing it needs a new deploy. Then set the backend's `CORS_ORIGINS`
+to the Netlify address.
+
 ## Folder layout
 
 ```
