@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Camera as CameraIcon, CheckCircle2, CloudOff, FileText, LogIn, LogOut, RefreshCw, TriangleAlert, Wifi } from "lucide-react";
+import { Announcements } from "@/components/Announcements";
 import { Camera } from "@/components/Camera";
 import { useSlow, WAKING } from "@/components/Loader";
 import { Logo } from "@/components/Logo";
@@ -344,6 +345,7 @@ function Home({ profile, record, onSignOut, onRemove }: {
           }}
         />
       )}
+      {online && <Announcements />}
       <section className="card grid gap-4">
         <div>
           <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>{new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</p>
@@ -420,6 +422,7 @@ function Home({ profile, record, onSignOut, onRemove }: {
 
       <section className="grid gap-3">
         <p className="text-sm text-center break-all" style={{ color: "var(--color-ink-soft)" }}>{profile.email}</p>
+        {online && <a className="btn btn-ghost btn-lg" href="/profile">My leave, documents and payslips</a>}
         <button className="btn btn-ghost btn-lg" disabled={!!busy} onClick={() => run("Signing out", onSignOut)}><LogOut size={20} /> Sign out</button>
         {confirmRemove ? (
           <div className="card grid gap-3">

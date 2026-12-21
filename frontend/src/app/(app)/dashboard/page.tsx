@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Figures, Load, Page, plural, readable, Section } from "@/components/ui";
+import { Figures, Load, Page, plural, readable, rupees, Section } from "@/components/ui";
+import { Announcements } from "@/components/Announcements";
 import { can } from "@/components/nav";
 import { useAuth } from "@/lib/auth";
 import { useData } from "@/lib/data";
@@ -12,6 +13,9 @@ interface Summary {
   assets_issued: number;
   contracts_expiring_30_days: number;
   checked_in_today: number;
+  open_vacancies?: number;
+  open_reviews?: number;
+  payroll?: { month: number; year: number; status: string; net: number };
   attendance_by_division: { division: string; present: number; field_duty: number; on_leave: number; total_active: number }[];
 }
 interface Request { id: number; requested_by_name: string | null; summary: string }
@@ -28,10 +32,13 @@ export default function TodayPage() {
 
   return (
     <Page title={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })} note={user!.scope === "division" ? "Your division" : undefined}>
+      <Announcements post />
       <Load from={summary} rows={6}>
         {(d) => (
           <div className="grid gap-10">
-            <Figures items={[["Checked in", `${d.checked_in_today} of ${d.active_employees}`], ["Leave requests waiting", d.pending_leave_applications], ["Assets with staff", d.assets_issued], ["Contracts ending within 30 days", d.contracts_expiring_30_days]]} />
+            <Figures items={[["Checked in", `${d.checked_in_today} of ${d.active_employees}`], ["Leave requests waiting", d.pending_leave_applications], ["Assets with staff", d.assets_issued], ["Contracts ending within 30 days", d.contracts_expiring_30_days],
+              ...(d.open_vacancies !== undefined ? [["Open vacancies", d.open_vacancies] as [string, number]] : []), ...(d.open_reviews !== undefined ? [["Reviews to finish", d.open_reviews] as [string, number]] : []),
+              ...(d.payroll ? [[`Payroll, ${new Date(d.payroll.year, d.payroll.month - 1).toLocaleDateString("en-IN", { month: "long" })}`, rupees(d.payroll.net)] as [string, string]] : [])]} />
             <Section title="Who is in" actions={<Legend />}>
               <ul>
                 {d.attendance_by_division.filter((r) => r.total_active).map((r) => (

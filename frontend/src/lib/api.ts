@@ -43,7 +43,7 @@ function active(change: number) {
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
-    "Content-Type": "application/json",
+    ...(options.body instanceof FormData ? {} : { "Content-Type": "application/json" }), // the browser sets it for files
     ...(options.headers as Record<string, string>),
   };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -96,6 +96,12 @@ export const api = {
       method: "PUT",
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
+  /** Sends files with form values. Empty values are left out. */
+  upload: <T>(path: string, values: Record<string, unknown>, method = "POST") => {
+    const body = new FormData();
+    for (const [k, v] of Object.entries(values)) if (v !== null && v !== undefined && v !== "") body.append(k, v instanceof File ? v : String(v));
+    return request<T>(path, { method, body });
+  },
   del: <T>(path: string) => request<T>(path, { method: "DELETE" }),
 };
 
@@ -114,7 +120,7 @@ export async function downloadFile(path: string): Promise<void> {
     window.location.href = "/login";
     return;
   }
-  if (!res.ok) throw new ApiError("Could not download the file", res.status);
+  if (!res.ok) throw new ApiError((await res.json().catch(() => null))?.detail ?? "Could not download the file", res.status);
 
   const disposition = res.headers.get("content-disposition") ?? "";
   const match = disposition.match(/filename="?([^"]+)"?/);
@@ -129,6 +135,13 @@ export async function downloadFile(path: string): Promise<void> {
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+/** Address for showing a protected image on the page. Release it with URL.revokeObjectURL. */
+export async function imageUrl(path: string): Promise<string> {
+  const res = await fetch(`${API_BASE_URL}${path}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+  if (!res.ok) throw new ApiError("Could not load the photo", res.status);
+  return URL.createObjectURL(await res.blob());
 }
 
 /** Opens a protected image in a new tab; a plain link can't carry the sign-in token. */

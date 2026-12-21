@@ -75,7 +75,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
         <nav className="grid gap-1 content-start flex-1 overflow-y-auto">
           {visible.map(({ href, label, icon: Icon }) => (
-            <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined} className="flex items-center gap-3 px-3 py-2.5 text-sm" style={linkStyle(isActive(href))}>
+            <Link key={href} href={href} aria-current={isActive(href) ? "page" : undefined} className="flex items-center gap-3 px-3 py-2 text-sm" style={linkStyle(isActive(href))}>
               <Icon size={19} /> {label}
             </Link>
           ))}

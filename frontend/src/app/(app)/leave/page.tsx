@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { can } from "@/components/nav";
-import { day, Dialog, Figures, Load, Page, Pick, Problem, RecordForm, SearchBox, Section, Status, Table, words } from "@/components/ui";
+import { day, Dialog, Figures, Load, Page, Pick, plural, Problem, RecordForm, SearchBox, Section, Status, Table, words } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useAction, useData } from "@/lib/data";
 
 interface Kind { id: number; name: string }
-interface Balance { leave_type_id: number; leave_type_name: string; available_days: number }
+interface Balance { leave_type_id: number; leave_type_name: string; available_days: number; carried_days: number }
 interface Leave { id: number; employee_id: number; employee_name: string; leave_type_name: string; start_date: string; end_date: string; days: number; reason: string; status: string }
 const dates = (r: Leave) => (r.start_date === r.end_date ? day(r.start_date) : `${day(r.start_date)} to ${day(r.end_date)}`);
 
@@ -27,7 +27,7 @@ export default function LeavePage() {
 
   return (
     <Page title="Leave" actions={mineToo && can(user!, "leave:create") && <button className="btn btn-primary" onClick={() => setApplying(true)}>Apply for leave</button>}>
-      {mineToo && <Load from={balances} rows={1}>{(b) => <Figures items={b.map((x) => [x.leave_type_name, `${x.available_days} days left`])} />}</Load>}
+      {mineToo && <Load from={balances} rows={1}>{(b) => <Figures items={b.map((x) => [x.carried_days ? `${x.leave_type_name}, ${x.carried_days} carried over` : x.leave_type_name, `${plural(x.available_days, "day")} left`])} />}</Load>}
       {mineToo && (
         <Section title="Your leave">
           {cancel.error && <div className="mt-3"><Problem message={cancel.error} /></div>}

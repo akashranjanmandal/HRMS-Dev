@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import { Camera } from "@/components/Camera";
 import { FieldActivity } from "@/components/FieldActivity";
 import { can } from "@/components/nav";
-import { day, Dialog, Load, Page, Problem, RecordForm, SearchBox, Section, Status, Table, time } from "@/components/ui";
+import { day, Dialog, Load, Page, Pick, Problem, RecordForm, SearchBox, Section, Status, Table, time } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useAction, useData } from "@/lib/data";
@@ -74,6 +74,7 @@ export default function AttendancePage() {
           </>}</Load>
         </Section>
       )}
+      <Travel mine={mineToo} team={team} />
       <FieldActivity team={team} />
       {mineToo && <Section title="Your last 90 days"><Load from={mine}>{(rows) => <Table rows={rows} empty="No attendance yet." columns={columns} />}</Load></Section>}
 
@@ -90,5 +91,25 @@ export default function AttendancePage() {
       )}
       {fixing && <Dialog title="Correct a day" onClose={() => setFixing(false)}><RecordForm submit="Send for approval" onDone={() => setFixing(false)} fields={[{ name: "work_date", label: "Which day", type: "date", required: true }, { name: "reason", label: "What happened", type: "textarea", required: true }]} save={(v) => api.post("/api/attendance/regularise", v)} /></Dialog>}
     </Page>
+  );
+}
+
+interface Trip { id: number; employee_name: string; place: string; purpose: string; transport: string; start_date: string; end_date: string; status: string }
+function Travel({ mine, team }: { mine: boolean; team: boolean }) {
+  const { user } = useAuth();
+  const [all, setAll] = useState(!mine);
+  const trips = useData<Trip[]>(`/api/attendance/travel?mine=${!all}`);
+  const [adding, setAdding] = useState(false);
+  return (
+    <Section title="Travel" actions={<>
+      {team && mine && <Pick label="Whose travel" value={all ? "team" : "mine"} onChange={(v) => setAll(v === "team")} options={[["mine", "Yours"], ["team", "Team"]]} />}
+      {mine && can(user!, "attendance:create") && <button className="btn btn-ghost" onClick={() => setAdding(true)}>Add travel</button>}
+    </>}>
+      <Load from={trips} rows={2}>{(rows) => <Table rows={rows} empty="No travel recorded." columns={[
+        ...(all ? [{ head: "Person", cell: (t: Trip) => t.employee_name }] : []), { head: "Place", cell: (t) => t.place }, { head: "Dates", cell: (t) => (t.start_date === t.end_date ? day(t.start_date) : `${day(t.start_date)} to ${day(t.end_date)}`) },
+        { head: "Purpose", cell: (t) => t.purpose }, { head: "By", cell: (t) => t.transport || "Not added" }, { head: "Status", cell: (t) => <Status value={t.status} /> },
+      ]} />}</Load>
+      {adding && <Dialog title="Add travel" onClose={() => setAdding(false)}><RecordForm submit="Send for approval" onDone={() => setAdding(false)} fields={[{ name: "place", label: "Place", required: true }, { name: "transport", label: "Travelling by" }, { name: "start_date", label: "First day", type: "date", required: true }, { name: "end_date", label: "Last day", type: "date", required: true }, { name: "purpose", label: "Purpose", type: "textarea", required: true }]} save={(v) => api.post("/api/attendance/travel", v)} /></Dialog>}
+    </Section>
   );
 }

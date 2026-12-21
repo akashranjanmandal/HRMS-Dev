@@ -30,8 +30,18 @@ new Claude session never has to re-derive what's already been decided.
   `components/ui.tsx`; photos only through `Camera.tsx`; passwords and PINs through `SecretInput.tsx`.
   Keep wording short: no descriptive filler.
 - Live: Netlify serves the frontend and Render the API. A push to `main` deploys.
-- Known gap: payroll treats every day without attendance or leave as unpaid,
-  weekends included. There is no weekly-off or holiday calendar.
+- **Working days:** weekly offs and holidays (`services/company.working_dates`) drive payroll, leave days
+  and demo attendance. Pay = earnings x (1 - unpaid / working days). Tests switch weekly offs off.
+- **Files** (documents, resumes, staff photos) are rows in `stored_files`, because the free host has no disk.
+  Go through `services/files.py`. Check-in selfies are still on disk.
+- **Email** is queued in `outgoing_emails` (`mailer.queue`) and sent by `services/jobs.py`, a thread that also
+  runs reminders and clean-up once a day after 8 am. `BACKGROUND_JOBS=false` turns it off.
+- **Activity log** is written by a session hook (`core/audit_events.py`); no call is needed for ordinary changes.
+- **Reports** are entries in `REPORTS` in `routers/report.py`; add one there and the screen picks it up.
+- `core/database.OneConnectionEach` limits requests to the connection pool. Removing it freezes the server under load.
+- New columns are added to an existing database at start-up (`auto_migrate`), with the model's default.
+- Public pages without a login: `/jobs`, `/join?token=`.
+- Scripts: `backup.py save|check`, `load_test.py` (own database and server, localhost only).
 
 ## What this is
 
@@ -90,8 +100,8 @@ sync if the palette ever changes, don't invent a new one.
 | Backend | Python 3.11, FastAPI, SQLAlchemy 2.x |
 | Database | PostgreSQL 16, via `psycopg` v3 |
 | Frontend | Next.js 15, React 19, Tailwind CSS 4 — scaffolded and built out |
-| Maps / geo-fence | Leaflet + OpenStreetMap (geo-fence math is backend-only pure functions; no map UI built yet for drawing fences — only for check-in, which reads the browser's own geolocation) |
-| Reports | openpyxl (Excel) only. WeasyPrint (PDF) and python-docx (Word) were never added — no blocking RFP requirement found for them; all reports/exports ship as .xlsx. Revisit only if the client specifically asks for PDF/Word. |
+| Maps / geo-fence | Leaflet + OpenStreetMap (`components/AreaMap.tsx`); the inside/outside check is in the backend |
+| Reports | openpyxl (Excel), reportlab (PDF), python-docx (Word) in `services/documents_out.py` |
 | Auth | JWT (jose), bcrypt, email one-time code for confidential-data roles |
 
 ## Database
@@ -208,7 +218,7 @@ aaranyak-hrms/
   See `app/core/permissions.py`. 10 RFP roles, each granted an explicit
   permission bundle — don't add a role without updating
   `tests/unit/test_permissions_catalogue.py`'s assumptions.
-- **There is no employee↔project assignment table yet**, so reach cannot be set to a project.
+- **Staff are assigned to projects** (`ProjectAssignment`), but reach is still own, division or organisation, not project.
 - **Bank/statutory fields are a separate table** (`EmployeeConfidential`),
   not columns on `Employee`, gated by `employee_confidential:view/edit`
   permissions distinct from ordinary `employee:view`. This is structural
@@ -277,14 +287,7 @@ authoritative, re-read it.** As a rough map at last update:
   one). See CHECKLIST.md Phase 11 for the itemised list.
 - **Explicitly deferred by the user:** Phase 10 (migration tooling,
   security/load testing, deployment, UAT) — skip this until told otherwise.
-- **Not built, and not RFP-blocking:** a geo-fence map-drawing UI for admins
-  (the math exists server-side; nobody has a screen to draw a new fence yet
-  — sites currently need their geofence fields set directly, e.g. via the
-  seed script or a future admin screen). Workflow chain editing
-  (`PUT /api/workflows/{request_type}`) has no frontend screen either —
-  the defaults seeded by `workflow_seed.py` are sensible and usable as-is,
-  but an admin can't yet change "2 levels" to "3 levels" without the API
-  directly. PDF/Word report export (Excel only, see Stack table above).
+- **Not built:** the Project Management Application, a separate part of the RFP.
 
 ## Demo data
 

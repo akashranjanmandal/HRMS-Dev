@@ -10,10 +10,11 @@ const WORDS: Record<string, string> = {
   on_notice: "On notice", project_contract: "Project contract", it_equipment: "IT equipment", in_store: "In store", needs_repair: "Needs repair",
   pending_return_approval: "Return requested", pending_approval: "Waiting for approval", pending: "Waiting", supervisor_review: "With supervisor",
   division_head_review: "With division head", self_assessment: "Self assessment", returned: "Sent back", finalised: "Final", published: "Open",
-  return_for_correction: "sent back", asset_issue: "Asset issue", recruitment_selection: "New hire", recruitment_vacancy: "Vacancy", attendance_regularisation: "Attendance",
+  travel: "Travel", return_for_correction: "sent back", asset_issue: "Asset issue", recruitment_selection: "New hire", recruitment_vacancy: "Vacancy", attendance_regularisation: "Attendance",
 };
 export const words = (v: string) => WORDS[v] ?? v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, " ");
 export const day = (iso: string | null | undefined) => (iso ? new Date(iso.length === 10 ? iso + "T00:00" : iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set");
+export const moment = (iso: string) => `${day(iso)}, ${time(iso)}`;
 export const time = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : "");
 export const rupees = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 export const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
@@ -23,7 +24,7 @@ export const readable = (text: string) => text.replace(/\d{4}-\d{2}-\d{2}/g, (d)
 const TONE: Record<string, string> = {
   active: "ok", present: "ok", approved: "ok", completed: "ok", published: "ok", finalised: "ok", issued: "ok", selected: "ok", done: "ok",
   pending: "warn", pending_approval: "warn", on_notice: "warn", pending_return_approval: "warn", returned: "warn", draft: "warn", needs_repair: "warn",
-  absent: "bad", rejected: "bad", disposed: "bad",
+  Verified: "ok", accepted: "ok", received: "ok", sent: "warn", absent: "bad", rejected: "bad", disposed: "bad",
 };
 /** Status as a coloured dot and a word. */
 export function Status({ value }: { value: string }) {
@@ -186,6 +187,20 @@ export function Table<T extends { id: number }>({ rows, columns, empty, onOpen }
   );
 }
 
+/** A question before something that can't be taken back. */
+export function Confirm({ title, text, yes, work, onClose }: { title: string; text: string; yes: string; work: () => Promise<unknown>; onClose: () => void }) {
+  const { busy, error, run } = useAction();
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <div className="grid gap-5">
+        <p>{text}</p>
+        {error && <Problem message={error} />}
+        <div><button className="btn btn-primary" disabled={busy} onClick={async () => { if (await run(work)) onClose(); }}>{busy ? "Saving" : yes}</button></div>
+      </div>
+    </Dialog>
+  );
+}
+
 // ---------------------------------------------------------------- dialog and forms
 export function Dialog({ title, onClose, wide, children }: { title: string; onClose: () => void; wide?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -204,7 +219,8 @@ export function Dialog({ title, onClose, wide, children }: { title: string; onCl
 export interface Field {
   name: string;
   label: string;
-  type?: "text" | "email" | "password" | "number" | "date" | "textarea" | "select" | "checkbox";
+  type?: "text" | "email" | "password" | "number" | "date" | "textarea" | "select" | "checkbox" | "file" | "datetime-local";
+  accept?: string;
   options?: [string, string][];
   required?: boolean;
   wide?: boolean;
@@ -213,16 +229,19 @@ export interface Field {
   max?: number;
   step?: string;
 }
+export const FILE_TYPES = ".pdf,.jpg,.jpeg,.png,.docx,.xlsx";
 type Values = Record<string, string | boolean>;
 
 /** A form from a list of fields. Empty optional fields are sent as null. */
 export function RecordForm({ fields, initial = {}, submit, onDone, save }: { fields: Field[]; initial?: Record<string, unknown>; submit: string; onDone: () => void; save: (v: Record<string, unknown>) => Promise<unknown> }) {
   const [values, setValues] = useState<Values>(() => Object.fromEntries(fields.map((f) => [f.name, f.type === "checkbox" ? !!initial[f.name] : String(initial[f.name] ?? "")])));
+  const [files, setFiles] = useState<Record<string, File | null>>({});
   const { busy, error, run } = useAction();
 
   async function send(e: FormEvent) {
     e.preventDefault();
     const out = Object.fromEntries(fields.map((f) => {
+      if (f.type === "file") return [f.name, files[f.name] ?? null];
       const v = values[f.name];
       if (typeof v === "boolean") return [f.name, v];
       if (v.trim() === "") return [f.name, f.type === "number" || f.type === "date" || f.type === "select" ? null : ""];
@@ -247,6 +266,8 @@ export function RecordForm({ fields, initial = {}, submit, onDone, save }: { fie
                   <select className="input" {...common}><option value="">Choose</option>{f.options!.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
                 ) : f.type === "textarea" ? (
                   <textarea className="input" style={{ height: "7rem", paddingBlock: ".75rem" }} {...common} />
+                ) : f.type === "file" ? (
+                  <input className="input file" id={id} type="file" required={f.required} accept={f.accept ?? FILE_TYPES} onChange={(e) => setFiles({ ...files, [f.name]: e.target.files?.[0] ?? null })} />
                 ) : (
                   <input className="input" type={f.type ?? "text"} min={f.min} max={f.max} step={f.step ?? (f.type === "number" ? "any" : undefined)} {...common} />
                 )}

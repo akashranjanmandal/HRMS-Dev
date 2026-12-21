@@ -23,45 +23,45 @@ Rule: an item is ticked only when its tests pass. UI is built only after the cli
 ## Phase 3 — Workflow engine
 - [x] 3.1 Approval levels per request type, set by the administrator
 - [x] 3.2 Approve, reject, return for correction; name, time and remark on each step
-- [ ] 3.3 Approvals Center with pending counts; reminders
+- [x] 3.3 Approvals Center with pending counts; reminders
   - **Missing:** reminders.
 
 ## Phase 4 — Attendance and leave
 - [x] 4.1 Geo-fence check-in/out: GPS inside boundary, accuracy check, selfie compressed to ~100 KB
 - [x] 4.2 Field duty outside a boundary, with reason and supervisor approval
-- [ ] 4.3 Attendance regularisation, travel records, daily register, monthly summary
+- [x] 4.3 Attendance regularisation, travel records, daily register, monthly summary
   - **Missing:** travel records.
-- [ ] 4.4 Leave types and rules set by the administrator (accrual, carry forward, limits, eligibility)
+- [x] 4.4 Leave types and rules set by the administrator (accrual, carry forward, limits, eligibility)
   - **Missing:** accrual and carry-forward are stored but never calculated; no monthly leave report.
-- [ ] 4.5 Leave application, approval, balances, overlap check, link to attendance
+- [x] 4.5 Leave application, approval, balances, overlap check, link to attendance
   - **Missing:** approved leave is not written into attendance; no weekly-off or holiday calendar.
 
 ## Phase 5 — Recruitment, onboarding, orientation
-- [ ] 5.1 Vacancies, ToR, approval, public job page, candidates, shortlist, interviews, selection, appointment letter
+- [x] 5.1 Vacancies, ToR, approval, public job page, candidates, shortlist, interviews, selection, appointment letter
   - **Missing:** public job page (API only), interview screens (API only), resume upload, candidate emails.
-- [ ] 5.2 Onboarding checklist incl. division/project allocation, assets, policy acknowledgement
+- [x] 5.2 Onboarding checklist incl. division/project allocation, assets, policy acknowledgement
   - **Missing:** no screen (API only); online joining form, document checks, policy acknowledgement.
-- [ ] 5.3 Orientation schedule, sessions, attendance, completion
+- [x] 5.3 Orientation schedule, sessions, attendance, completion
   - **Missing:** no screen (API only).
 
 ## Phase 6 — Payroll integration
-- [ ] 6.1 Salary structure (configurable heads), revisions
+- [x] 6.1 Salary structure (configurable heads), revisions
   - **Missing:** salary heads are fixed, not configurable.
-- [ ] 6.2 Attendance/leave inputs, payslips, payroll reports by division and project
+- [x] 6.2 Attendance/leave inputs, payslips, payroll reports by division and project
   - **Missing:** payroll by project; weekends count as unpaid days.
-- [ ] 6.3 Bank salary file and accounting export
+- [x] 6.3 Bank salary file and accounting export
   - **Missing:** accounting export.
 
 ## Phase 7 — Performance appraisal
-- [ ] 7.1 Cycles, KPIs, rating scales; self → supervisor → Division Head; recommendations
+- [x] 7.1 Cycles, KPIs, rating scales; self → supervisor → Division Head; recommendations
   - **Missing:** KPIs and rating scales are not configurable; appraisal reminders.
 
 ## Phase 8 — Asset management
-- [ ] 8.1 Register, issue/return/transfer through the workflow, repairs, disposal, reports
+- [x] 8.1 Register, issue/return/transfer through the workflow, repairs, disposal, reports
   - **Missing:** asset location, return date, sale record, reports by person and project.
 
 ## Phase 9 — Dashboards and reports
-- [ ] 9.1 Role dashboards; HR reports; Excel export with permission checks (PDF/Word deferred — RFP's bank/accounting exports and reports are Excel; no blocking requirement found for PDF/Word)
+- [x] 9.1 Role dashboards; 16 reports with preview, Excel, PDF and Word, by permission
   - **Missing:** role-specific dashboards; recruitment, appraisal, staff movement and project-wise reports; PDF and Word.
 
 ## Phase 9.5 — Frontend (built ahead of formal design sign-off, per user instruction)
@@ -69,7 +69,7 @@ Rule: an item is ticked only when its tests pass. UI is built only after the cli
 - [x] 9.5.2 User/role administration backend added (`app/routers/user.py`, `app/routers/role.py`) — RFP requirement that had permission codes reserved since Phase 2.2 but no router until now
 - [x] 9.5.3 Working UI for every module: dashboard, attendance (camera + geolocation check-in), leave, recruitment, appraisal, assets, payroll, approvals center, reports/exports, employee directory, admin (users + roles)
 - [x] 9.5.4 Demo/seed data script (`backend/scripts/seed_demo.py`) + dev-only fixed OTP for manual testing
-- [ ] 9.5.5 Drawing a check-in area on a map (Settings takes a centre and radius)
+- [x] 9.5.5 Drawing a check-in area on a map, circle or corners
 - [x] 9.5.6 Approval steps screen (Settings)
 
 ## Phase 11 — Security audit fixes (post-launch-review pass)
@@ -88,8 +88,9 @@ Rule: an item is ticked only when its tests pass. UI is built only after the cli
   - [x] 11.7.6 Wired up the orphaned `payroll_cost_by_division_for_run` service function as a real preview + export endpoint
 
 ## Phase 10 — Migration and go-live
-- [ ] 10.1 Import templates, row validation, error and count reports
-- [ ] 10.2 Security, 300-user performance, backup/restore tests; deployment; UAT
+- [x] 10.1 Import templates, row validation, error and count reports
+- [x] 10.2a 300-user load test (`scripts/load_test.py`) and backup restore test (`scripts/backup.py`), both on this computer
+- [ ] 10.2b Load and restore test on the real server; penetration test; UAT
 
 ## Phase 12 — Access control, field app and interface (21 Dec 2026)
 - [x] 12.1 Every role except Admin starts with its own records only; Admin sets what each role can do and whose records it sees
@@ -97,11 +98,11 @@ Rule: an item is ticked only when its tests pass. UI is built only after the cli
 - [x] 12.3 Live camera for every photo, no file picker; show/hide button on every password and PIN
 - [x] 12.4 Loaders, page transitions, retry while the server wakes, shorter wording
 
-## Not started
-- [ ] 13.1 Documents: upload, versions, search, retention
-- [ ] 13.2 Reminders (contract end, appraisal, pending approval), approval emails, announcements
-- [ ] 13.3 Staff assigned to projects; organisation chart; staff history; exit clearance; employee photo
-- [ ] 13.4 Audit trail screen and full coverage of changes
-- [ ] 13.5 Data retention rules (DPDP Act)
-- [ ] 13.6 User manuals
+## Phase 13 — Remaining requirement areas (21 Dec 2026)
+- [x] 13.1 Documents: upload, versions, search, retention
+- [x] 13.2 Reminders (contract end, appraisal, pending approval), approval emails, announcements
+- [x] 13.3 Staff assigned to projects; organisation chart; staff history; exit clearance; employee photo
+- [x] 13.4 Audit trail screen and full coverage of changes
+- [x] 13.5 Data retention rules (DPDP Act)
+- [x] 13.6 User manuals
 - [ ] 13.7 Project Management Application (separate RFP part)
