@@ -43,12 +43,6 @@ function Shell({ children }: { children: React.ReactNode }) {
     </Link>
   );
 
-  const projectsLink = (
-    <Link href="/projects" className="flex items-center gap-3 px-3 py-2 text-sm" style={linkStyle(false)}>
-      <FolderKanban size={19} /> Projects
-    </Link>
-  );
-
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[250px_minmax(0,1fr)]" style={{ background: "var(--color-bg)" }}>
       <aside
@@ -64,7 +58,6 @@ function Shell({ children }: { children: React.ReactNode }) {
               <Icon size={19} /> {label}
             </Link>
           ))}
-          {projectsLink}
           {fieldLink}
         </nav>
         <div className="flex items-center gap-2 px-2 pt-3 text-sm" style={{ borderTop: "1px solid var(--color-line)" }}>
@@ -90,6 +83,9 @@ function Shell({ children }: { children: React.ReactNode }) {
           </span>
           {user.scope !== "own" && <GlobalSearch />}
           <div className={user.scope === "own" ? "flex-1" : "hidden sm:block flex-1"} />
+          <Link href="/projects" aria-label="Projects" className="btn btn-primary !px-3 sm:!px-5 !text-base !font-bold">
+            <FolderKanban size={20} strokeWidth={2.5} /> <span className="hidden sm:inline">Projects</span>
+          </Link>
           <Notifications />
         </header>
 
@@ -119,7 +115,9 @@ function Shell({ children }: { children: React.ReactNode }) {
                   <Icon size={20} /> {label}
                 </Link>
               ))}
-              {projectsLink}
+              <Link href="/projects" className="flex items-center gap-3 px-3 py-3 text-sm !font-bold" style={linkStyle(false)}>
+                <FolderKanban size={20} /> Projects
+              </Link>
               {fieldLink}
               <button className="flex items-center gap-3 px-3 py-3 text-sm" style={linkStyle(false)} onClick={() => logout()}>
                 <LogOut size={20} /> Sign out

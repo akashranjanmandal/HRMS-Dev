@@ -35,7 +35,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <Link href="/projects" className="flex"><Logo app="Projects" /></Link>
           <nav className="hidden lg:flex gap-6 self-stretch flex-1 pl-4" aria-label="Main">
             {links.map((l) => (
-              <Link key={l.href} href={l.href} aria-current={l.on ? "page" : undefined} className="flex items-center gap-2 font-semibold text-sm" style={{ color: l.on ? "var(--color-ink)" : "var(--color-ink-soft)", boxShadow: l.on ? "inset 0 -3px var(--color-primary)" : undefined }}>
+              <Link key={l.href} href={l.href} aria-current={l.on ? "page" : undefined} className="flex items-center gap-2 font-bold text-base" style={{ color: l.on ? "var(--color-primary)" : "var(--color-ink)", boxShadow: l.on ? "inset 0 -4px var(--color-primary)" : undefined }}>
                 {l.label}{l.count > 0 && <span className="chip chip-info">{l.count}</span>}
               </Link>
             ))}

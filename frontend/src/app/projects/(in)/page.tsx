@@ -21,7 +21,7 @@ export default function ProjectsPage() {
         <Load from={list}>{(rows) => rows.length ? (
           <div className="grid md:grid-cols-2 gap-5">
             {rows.filter((p) => `${p.name} ${p.code} ${p.client}`.toLowerCase().includes(q.toLowerCase())).map((p) => (
-              <button key={p.id} className="card text-left grid gap-4" onClick={() => router.push(`/projects/view?id=${p.id}`)}>
+              <button key={p.id} className="card text-left grid gap-4 content-start" onClick={() => router.push(`/projects/view?id=${p.id}`)}>
                 <span className="flex justify-between gap-3 text-sm" style={soft}><span>{p.code}</span><Status value={p.status} /></span>
                 <span><b className="block text-xl" style={{ fontFamily: "var(--font-display)" }}>{p.name}</b><span className="text-sm" style={soft}>{p.client ?? p.division}</span></span>
                 <Bar value={p.progress} label={`${p.name} progress`} />
