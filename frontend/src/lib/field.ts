@@ -37,6 +37,7 @@ export const saveProfile = (p: Profile) => localStorage.setItem(PROFILE_KEY, JSO
 export function forgetProfile() {
   localStorage.removeItem(PROFILE_KEY);
   localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(TODAY_KEY);
 }
 
 export async function hashPin(pin: string, salt: string): Promise<string> {
@@ -149,12 +150,17 @@ export function locate(timeout: number): Promise<Pick<FieldRecord, "lat" | "lng"
   );
 }
 
-export async function shrinkPhoto(file: File): Promise<string> {
-  const image = await createImageBitmap(file);
-  const scale = Math.min(1, 1000 / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
-  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.8);
+export interface Today { userId: number; date: string; in: string | null; out: string | null }
+const TODAY_KEY = "xetalabs_field_today";
+export const localDay = (at = new Date()) => at.toLocaleDateString("en-CA");
+/** What the server last said about today, so a check-in made on another device counts here too. */
+export function savedToday(userId: number): Today | null {
+  const t: Today | null = JSON.parse(localStorage.getItem(TODAY_KEY) ?? "null");
+  return t?.userId === userId && t.date === localDay() ? t : null;
+}
+export async function fetchToday(userId: number): Promise<Today | null> {
+  const r = await call<{ check_in_at: string | null; check_out_at: string | null } | null>("/api/attendance/today");
+  const t = { userId, date: localDay(), in: r?.check_in_at ?? null, out: r?.check_out_at ?? null };
+  localStorage.setItem(TODAY_KEY, JSON.stringify(t));
+  return t;
 }

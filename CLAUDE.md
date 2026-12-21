@@ -21,6 +21,15 @@ new Claude session never has to re-derive what's already been decided.
   could not be applied to attendance is kept with a `system_note`.
 - Attendance days use `settings.TIMEZONE` (`services/attendance.local_date`), not UTC.
 - Email codes are required for admin, hr_admin and finance only.
+- **Access:** each role has permissions plus a reach (`Role.scope`: own, division or organisation).
+  Every role except admin starts with self-service only; Admin grants the rest under Settings.
+  `core/access.py` is the catalogue. `scope_for_role` no longer exists. `sync_rbac` resets a role
+  once, when its `scope` is null. Every new endpoint must use `within_reach` / `assert_reach`.
+  Users, roles and approval steps cannot be granted to anyone but admin.
+- Frontend: read with `useData`, write with `useAction` (`lib/data.ts`); page parts are in
+  `components/ui.tsx`; photos only through `Camera.tsx`; passwords and PINs through `SecretInput.tsx`.
+  Keep wording short: no descriptive filler.
+- Live: Netlify serves the frontend and Render the API. A push to `main` deploys.
 - Known gap: payroll treats every day without attendance or leave as unpaid,
   weekends included. There is no weekly-off or holiday calendar.
 
@@ -199,20 +208,7 @@ aaranyak-hrms/
   See `app/core/permissions.py`. 10 RFP roles, each granted an explicit
   permission bundle — don't add a role without updating
   `tests/unit/test_permissions_catalogue.py`'s assumptions.
-- **Scope is derived from role, not stored redundantly on the user.**
-  `app/core/scope.scope_for_role(role_code)` maps a role to
-  `Scope.organisation / division / project / own`. An unassigned
-  scoped user (e.g. a Division Head with no division yet) sees **nothing**,
-  never everything — this is an explicit RFP requirement, tested in
-  `test_employee_api.py::test_unassigned_division_head_sees_nothing`.
-- **`Scope.project` (Project Lead, Coordinator) is not yet enforceable.**
-  There's no employee↔project assignment table yet — those roles currently
-  fall through to "own record only" rather than silently granting broader
-  access. This is intentional and tested
-  (`test_project_lead_scope_is_not_yet_enforceable_sees_only_own_record`).
-  Building the staffing/assignment link properly belongs to Phase 5
-  (recruitment/onboarding) or wherever division/project allocation lands —
-  check `CHECKLIST.md` before assuming it's done.
+- **There is no employee↔project assignment table yet**, so reach cannot be set to a project.
 - **Bank/statutory fields are a separate table** (`EmployeeConfidential`),
   not columns on `Employee`, gated by `employee_confidential:view/edit`
   permissions distinct from ordinary `employee:view`. This is structural

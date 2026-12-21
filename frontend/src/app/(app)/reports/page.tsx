@@ -1,216 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Eye, X } from "lucide-react";
-import { api, downloadFile, ApiError } from "@/lib/api";
+import { can } from "@/components/nav";
+import { day, Load, Page, Pick, Problem, Table, words } from "@/components/ui";
+import { downloadFile } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useAction, useData } from "@/lib/data";
 
-const today = new Date();
-
-interface PreviewState {
-  title: string;
-  columns: string[];
-  rows: Record<string, unknown>[];
-}
+type Row = Record<string, string | number | null>;
+const NOW = new Date();
+const HEAD: Record<string, string> = { employee_code: "Code", employee_name: "Person", active_employees: "People", present_days: "Days present", absent_days: "Days absent", start_date: "From", end_date: "To", contract_end_date: "Contract ends", exit_date: "Last day", exit_reason: "Reason", count: "How many" };
+const REPORTS: [string, string, "" | "month" | "year" | "range"][] = [["employee-strength", "People in each division", ""], ["attendance-summary", "Attendance for a month", "month"], ["leave-register", "Approved leave in a year", "year"], ["contracts-expiring", "Contracts ending within 30 days", ""], ["separations", "People who left", "range"], ["asset-register", "Assets by status", ""]];
 
 export default function ReportsPage() {
-  const [error, setError] = useState("");
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth() + 1);
-  const [start, setStart] = useState(`${today.getFullYear()}-01-01`);
-  const [end, setEnd] = useState(`${today.getFullYear()}-12-31`);
-  const [preview, setPreview] = useState<PreviewState | null>(null);
-  const [loadingPreview, setLoadingPreview] = useState(false);
-
-  async function run(path: string) {
-    setError("");
-    try {
-      await downloadFile(path);
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not download the report");
-    }
-  }
-
-  async function show(title: string, path: string) {
-    setError("");
-    setLoadingPreview(true);
-    try {
-      const rows = await api.get<Record<string, unknown>[]>(path);
-      const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
-      setPreview({ title, columns, rows });
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not load the preview");
-    } finally {
-      setLoadingPreview(false);
-    }
-  }
+  const { user } = useAuth();
+  const [key, setKey] = useState(REPORTS[0][0]);
+  const [month, setMonth] = useState(`${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, "0")}`);
+  const [year, setYear] = useState(String(NOW.getFullYear()));
+  const [from, setFrom] = useState(`${NOW.getFullYear()}-01-01`);
+  const [to, setTo] = useState(NOW.toLocaleDateString("en-CA"));
+  const { busy, error, run } = useAction();
+  const kind = REPORTS.find((r) => r[0] === key)![2];
+  const query = kind === "month" ? `?year=${month.slice(0, 4)}&month=${Number(month.slice(5))}` : kind === "year" ? `?year=${year}` : kind === "range" ? `?start=${from}&end=${to}` : "";
+  const report = useData<Row[]>(`/api/reports/${key}/preview${query}`);
+  const show = (k: string, v: Row[string]) => (v === null || v === "" ? "None" : k.endsWith("_date") ? day(String(v)) : k === "status" ? words(String(v)) : v);
 
   return (
-    <div className="grid gap-6">
-      <div>
-        <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
-          Reports
-        </h1>
-        <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>
-          Preview a report in-browser, or download it as an Excel file.
-        </p>
-      </div>
-
-      {error && <div className="card chip-bad">{error}</div>}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <ReportRow
-          title="Employee strength by division"
-          description="Active headcount, broken down by division."
-          onPreview={() => show("Employee strength by division", "/api/reports/employee-strength/preview")}
-          onDownload={() => run("/api/reports/employee-strength/export")}
-        />
-
-        <ReportRow
-          title="Asset register summary"
-          description="Counts of assets by status (in store, issued, disposed)."
-          onPreview={() => show("Asset register summary", "/api/reports/asset-register/preview")}
-          onDownload={() => run("/api/reports/asset-register/export")}
-        />
-
-        <ReportRow
-          title="Contracts expiring (next 30 days)"
-          description="Project/contract staff whose engagement ends soon."
-          onPreview={() => show("Contracts expiring", "/api/reports/contracts-expiring/preview?days=30")}
-          onDownload={() => run("/api/reports/contracts-expiring/export?days=30")}
-        />
-      </div>
-
-      <div className="card grid gap-3">
-        <div>
-          <p className="font-medium text-sm">Attendance summary</p>
-          <p className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
-            Present/absent days per employee for one month.
-          </p>
+    <Page title="Reports" actions={can(user!, "report:export") && <button className="btn btn-primary" disabled={busy || !report.data?.length} onClick={() => run(() => downloadFile(`/api/reports/${key}/export${query}`))}>{busy ? "Preparing" : "Download Excel"}</button>}>
+      {error && <Problem message={error} />}
+      <div className="grid gap-2">
+        <div className="flex flex-wrap gap-3">
+          <Pick label="Report" value={key} onChange={setKey} options={REPORTS.map(([k, name]) => [k, name])} />
+          {kind === "month" && <input type="month" aria-label="Month" className="input w-auto" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />}
+          {kind === "year" && <Pick label="Year" value={year} onChange={setYear} options={[0, 1, 2, 3].map((n) => [String(NOW.getFullYear() - n), String(NOW.getFullYear() - n)])} />}
+          {kind === "range" && <><input type="date" aria-label="From" className="input w-auto" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} /><input type="date" aria-label="To" className="input w-auto" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} /></>}
         </div>
-        <div className="flex gap-2 items-end flex-wrap">
-          <input className="input w-32" type="number" value={month} min={1} max={12} onChange={(e) => setMonth(Number(e.target.value))} />
-          <input className="input w-32" type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} />
-          <button className="btn btn-ghost" onClick={() => show("Attendance summary", `/api/reports/attendance-summary/preview?year=${year}&month=${month}`)}>
-            <Eye size={16} /> Preview
-          </button>
-          <button className="btn btn-primary" onClick={() => run(`/api/reports/attendance-summary/export?year=${year}&month=${month}`)}>
-            <Download size={16} /> Download
-          </button>
-        </div>
+        <Load from={report}>{(rows) => <Table rows={rows.map((r, id) => ({ ...r, id }))} empty="Nothing to report for this choice." columns={Object.keys(rows[0] ?? {}).map((k) => ({ head: HEAD[k] ?? words(k), end: typeof rows[0][k] === "number", cell: (r: Row) => show(k, r[k]) }))} />}</Load>
       </div>
-
-      <div className="card grid gap-3">
-        <div>
-          <p className="font-medium text-sm">Leave register</p>
-          <p className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
-            Every approved leave application for a year.
-          </p>
-        </div>
-        <div className="flex gap-2 items-end flex-wrap">
-          <input className="input w-32" type="number" value={year} onChange={(e) => setYear(Number(e.target.value))} />
-          <button className="btn btn-ghost" onClick={() => show("Leave register", `/api/reports/leave-register/preview?year=${year}`)}>
-            <Eye size={16} /> Preview
-          </button>
-          <button className="btn btn-primary" onClick={() => run(`/api/reports/leave-register/export?year=${year}`)}>
-            <Download size={16} /> Download
-          </button>
-        </div>
-      </div>
-
-      <div className="card grid gap-3">
-        <div>
-          <p className="font-medium text-sm">Separations</p>
-          <p className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
-            Employees who exited within a date range.
-          </p>
-        </div>
-        <div className="flex gap-2 items-end flex-wrap">
-          <input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-          <input className="input" type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
-          <button className="btn btn-ghost" onClick={() => show("Separations", `/api/reports/separations/preview?start=${start}&end=${end}`)}>
-            <Eye size={16} /> Preview
-          </button>
-          <button className="btn btn-primary" onClick={() => run(`/api/reports/separations/export?start=${start}&end=${end}`)}>
-            <Download size={16} /> Download
-          </button>
-        </div>
-      </div>
-
-      {loadingPreview && <div className="card text-sm">Loading preview…</div>}
-
-      {preview && (
-        <div className="fixed inset-0 grid place-items-center p-4 z-50" style={{ background: "rgb(0 0 0 / 0.4)" }}>
-          <div className="card grid gap-3 w-full max-w-3xl max-h-[80vh] overflow-auto">
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold">{preview.title}</h3>
-              <button className="btn btn-ghost h-11 w-11 p-0" onClick={() => setPreview(null)}>
-                <X size={16} />
-              </button>
-            </div>
-            {preview.rows.length === 0 ? (
-              <p className="text-sm py-6 text-center" style={{ color: "var(--color-ink-faint)" }}>
-                No rows for this report.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr style={{ color: "var(--color-ink-faint)" }} className="text-left">
-                      {preview.columns.map((c) => (
-                        <th key={c} className="pb-2 font-medium">
-                          {c.replace(/_/g, " ")}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {preview.rows.map((row, i) => (
-                      <tr key={i} style={{ borderTop: "1px solid var(--color-line)" }}>
-                        {preview.columns.map((c) => (
-                          <td key={c} className="py-2">
-                            {String(row[c] ?? "—")}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ReportRow({
-  title,
-  description,
-  onPreview,
-  onDownload,
-}: {
-  title: string;
-  description: string;
-  onPreview: () => void;
-  onDownload: () => void;
-}) {
-  return (
-    <div className="card grid gap-3">
-      <div>
-        <p className="font-medium text-sm">{title}</p>
-        <p className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
-          {description}
-        </p>
-      </div>
-      <div className="flex gap-2">
-        <button className="btn btn-ghost flex-1" onClick={onPreview}>
-          <Eye size={16} /> Preview
-        </button>
-        <button className="btn btn-primary flex-1" onClick={onDownload}>
-          <Download size={16} /> Download
-        </button>
-      </div>
-    </div>
+    </Page>
   );
 }

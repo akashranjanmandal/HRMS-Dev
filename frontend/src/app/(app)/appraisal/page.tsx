@@ -1,303 +1,57 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { api, ApiError } from "@/lib/api";
+import { useState } from "react";
+import { can } from "@/components/nav";
+import { Dialog, Facts, Field, Load, Page, Pick, RecordForm, SearchBox, Section, Status, Table, words } from "@/components/ui";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useData } from "@/lib/data";
 
-interface AppraisalReview {
-  id: number;
-  cycle_name: string;
-  employee_id: number;
-  employee_name: string;
-  stage: string;
-  self_assessment_text: string;
-  self_rating: number | null;
-  supervisor_comments: string;
-  supervisor_rating: number | null;
-  division_head_comments: string;
-  division_head_rating: number | null;
-  salary_revision_recommended: boolean;
+interface Review {
+  id: number; cycle_name: string; employee_id: number; employee_name: string; stage: string; self_assessment_text: string; self_rating: number | null; supervisor_comments: string; supervisor_rating: number | null;
+  division_head_comments: string; division_head_rating: number | null; salary_revision_recommended: boolean;
 }
+const SCALE: [string, string][] = [["1", "1, needs a lot of work"], ["2", "2, below expectations"], ["3", "3, meets expectations"], ["4", "4, above expectations"], ["5", "5, outstanding"]];
+const rating = (name: string): Field => ({ name, label: "Rating", type: "select", required: true, options: SCALE, wide: true });
+const STEPS = ["self_assessment", "supervisor_review", "division_head_review", "completed"];
 
-const STAGE_CHIP: Record<string, string> = {
-  self_assessment: "chip-warn",
-  supervisor_review: "chip-info",
-  division_head_review: "chip-info",
-  completed: "chip-ok",
-};
-
-export default function AppraisalPage() {
-  const { hasPermission } = useAuth();
-  const [mine, setMine] = useState<AppraisalReview[]>([]);
-  const [queue, setQueue] = useState<AppraisalReview[]>([]);
-  const [error, setError] = useState("");
-  const [active, setActive] = useState<AppraisalReview | null>(null);
-  const [selfText, setSelfText] = useState("");
-  const [selfRating, setSelfRating] = useState(4);
-  const [comments, setComments] = useState("");
-  const [rating, setRating] = useState(4);
-  const [salaryRevision, setSalaryRevision] = useState(false);
-
-  const canApprove = hasPermission("appraisal:approve");
-
-  const load = () => {
-    api.get<AppraisalReview[]>("/api/appraisal/mine").then(setMine).catch(() => {});
-    if (canApprove) {
-      api.get<AppraisalReview[]>("/api/appraisal").then(setQueue).catch(() => {});
-    }
-  };
-  useEffect(load, [canApprove]);
-
-  const stageCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const r of queue) counts[r.stage] = (counts[r.stage] ?? 0) + 1;
-    return counts;
-  }, [queue]);
-
-  async function submitSelfAssessment(review: AppraisalReview) {
-    setError("");
-    try {
-      await api.post(`/api/appraisal/reviews/${review.id}/self-assessment`, {
-        self_assessment_text: selfText,
-        self_rating: selfRating,
-        ratings: [],
-      });
-      setActive(null);
-      load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not submit your self-assessment");
-    }
-  }
-
-  async function submitSupervisorReview(review: AppraisalReview) {
-    setError("");
-    try {
-      await api.post(`/api/appraisal/reviews/${review.id}/supervisor-review`, {
-        supervisor_comments: comments,
-        supervisor_rating: rating,
-      });
-      setActive(null);
-      load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not submit the supervisor review");
-    }
-  }
-
-  async function submitDivisionHeadReview(review: AppraisalReview) {
-    setError("");
-    try {
-      await api.post(`/api/appraisal/reviews/${review.id}/division-head-review`, {
-        division_head_comments: comments,
-        division_head_rating: rating,
-        salary_revision_recommended: salaryRevision,
-      });
-      setActive(null);
-      load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not submit the Division Head review");
-    }
-  }
+export default function ReviewsPage() {
+  const { user } = useAuth();
+  const team = user!.scope !== "own" && can(user!, "appraisal:approve");
+  const mine = useData<Review[]>(user!.employee_id ? "/api/appraisal/mine" : null);
+  const everyone = useData<Review[]>(team ? "/api/appraisal" : null);
+  const [open, setOpen] = useState<Review | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [q, setQ] = useState("");
+  const [stage, setStage] = useState("");
+  const close = () => setOpen(null);
+  const own = open?.employee_id === user!.employee_id;
 
   return (
-    <div className="grid gap-6">
-      <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
-        Performance Appraisal
-      </h1>
-
-      {error && <div className="card chip-bad">{error}</div>}
-
-      {canApprove && queue.length > 0 && (
-        <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-          <AppraisalStatTile label="Self-assessment" value={stageCounts.self_assessment ?? 0} tone="warn" />
-          <AppraisalStatTile label="Supervisor review" value={stageCounts.supervisor_review ?? 0} tone="info" />
-          <AppraisalStatTile label="Division Head review" value={stageCounts.division_head_review ?? 0} tone="info" />
-          <AppraisalStatTile label="Completed" value={stageCounts.completed ?? 0} tone="ok" />
-        </div>
+    <Page title="Performance reviews" actions={user!.scope === "organisation" && can(user!, "appraisal:create") && <button className="btn btn-primary" onClick={() => setStarting(true)}>Start a review round</button>}>
+      {!!user!.employee_id && (
+        <Section title="Your reviews">
+          <Load from={mine} rows={2}>{(rows) => <Table rows={rows} empty="You have no reviews yet." onOpen={setOpen} columns={[{ head: "Review", cell: (r) => r.cycle_name }, { head: "Step", cell: (r) => (r.stage === "self_assessment" ? <b style={{ color: "var(--color-primary)" }}>Your turn: write your self assessment</b> : <Status value={r.stage} />) }]} />}</Load>
+        </Section>
       )}
-
-      <div className="card">
-        <h3 className="text-base font-semibold mb-3">My appraisals</h3>
-        {mine.length === 0 ? (
-          <div className="py-8 text-center grid gap-1">
-            <p className="text-sm font-medium">No appraisal cycle yet.</p>
-            <p className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
-              You&apos;ll see your review here once HR opens a cycle.
-            </p>
+      {team && (
+        <Section title="Team reviews" actions={<><SearchBox label="Find a person" value={q} onChange={setQ} /><Pick label="Step" value={stage} onChange={setStage} options={[["", "Any step"], ...STEPS.map((s) => [s, words(s)] as [string, string])]} /></>}>
+          <Load from={everyone}>{(rows) => <Table onOpen={setOpen} empty="No reviews to show." rows={rows.filter((r) => (!stage || r.stage === stage) && r.employee_name.toLowerCase().includes(q.toLowerCase()))} columns={[{ head: "Person", cell: (r) => r.employee_name }, { head: "Review", cell: (r) => r.cycle_name }, { head: "Step", cell: (r) => <Status value={r.stage} /> }, { head: "Final rating", cell: (r) => r.division_head_rating ?? "Not yet", end: true }]} />}</Load>
+        </Section>
+      )}
+      {open && (
+        <Dialog wide title={own ? open.cycle_name : `${open.employee_name}, ${open.cycle_name}`} onClose={close}>
+          <div className="grid gap-6">
+            {open.stage !== "self_assessment" && <Facts items={([["Self assessment", open.self_assessment_text, open.self_rating], ["Supervisor", open.supervisor_comments, open.supervisor_rating], ["Division head", open.division_head_comments, open.division_head_rating]] as const).filter(([, , r]) => r).map(([who, text, r]) => [`${who}: ${r} out of 5`, text])} />}
+            {open.stage === "completed" && open.salary_revision_recommended && <p>A salary revision was recommended.</p>}
+            {open.stage === "self_assessment" && own && <RecordForm submit="Send to supervisor" onDone={close} fields={[{ name: "self_assessment_text", label: "What went well, and what would you improve?", type: "textarea", required: true }, rating("self_rating")]} save={(v) => api.post(`/api/appraisal/reviews/${open.id}/self-assessment`, { ...v, self_rating: Number(v.self_rating) })} />}
+            {open.stage === "self_assessment" && !own && <p>Waiting for {open.employee_name} to write a self assessment.</p>}
+            {open.stage === "supervisor_review" && team && !own && <RecordForm submit="Send to division head" onDone={close} fields={[{ name: "supervisor_comments", label: "Supervisor comments", type: "textarea", required: true }, rating("supervisor_rating")]} save={(v) => api.post(`/api/appraisal/reviews/${open.id}/supervisor-review`, { ...v, supervisor_rating: Number(v.supervisor_rating) })} />}
+            {open.stage === "division_head_review" && team && !own && <RecordForm submit="Complete review" onDone={close} fields={[{ name: "division_head_comments", label: "Division head comments", type: "textarea", required: true }, rating("division_head_rating"), { name: "salary_revision_recommended", label: "Recommend a salary revision", type: "checkbox", wide: true }]} save={(v) => api.post(`/api/appraisal/reviews/${open.id}/division-head-review`, { ...v, division_head_rating: Number(v.division_head_rating) })} />}
           </div>
-        ) : (
-          <div className="grid gap-2">
-            {mine.map((r) => (
-              <div key={r.id} className="flex items-center justify-between gap-3 py-1.5" style={{ borderTop: "1px solid var(--color-line)" }}>
-                <div>
-                  <p className="font-medium text-sm">{r.cycle_name}</p>
-                  <span className={`chip ${STAGE_CHIP[r.stage]}`}>{r.stage.replace(/_/g, " ")}</span>
-                </div>
-                {r.stage === "self_assessment" && (
-                  <button
-                    className="btn btn-ghost h-10 px-4 text-xs"
-                    onClick={() => {
-                      setActive(r);
-                      setSelfText("");
-                      setSelfRating(4);
-                    }}
-                  >
-                    Complete self-assessment
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {canApprove && (
-        <div className="card">
-          <h3 className="text-base font-semibold mb-3">Team overview</h3>
-          {queue.length === 0 ? (
-            <p className="text-sm py-6 text-center" style={{ color: "var(--color-ink-faint)" }}>
-              No reviews in your scope yet.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr style={{ color: "var(--color-ink-faint)" }} className="text-left">
-                    <th className="pb-2 font-medium">Employee</th>
-                    <th className="pb-2 font-medium">Cycle</th>
-                    <th className="pb-2 font-medium">Stage</th>
-                    <th className="pb-2 font-medium"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {queue.map((r) => (
-                    <tr key={r.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-                      <td className="py-3 font-medium">{r.employee_name}</td>
-                      <td className="py-3">{r.cycle_name}</td>
-                      <td className="py-3">
-                        <span className={`chip ${STAGE_CHIP[r.stage]}`}>{r.stage.replace(/_/g, " ")}</span>
-                      </td>
-                      <td className="py-3 text-right">
-                        {(r.stage === "supervisor_review" || r.stage === "division_head_review") && (
-                          <button
-                            className="btn btn-ghost h-10 px-3 text-xs"
-                            onClick={() => {
-                              setActive(r);
-                              setComments("");
-                              setRating(4);
-                              setSalaryRevision(false);
-                            }}
-                          >
-                            Review
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        </Dialog>
       )}
-
-      {active && active.stage === "self_assessment" && (
-        <Modal title="Self-assessment" onClose={() => setActive(null)}>
-          <textarea
-            className="input"
-            style={{ height: 100, paddingTop: 10 }}
-            placeholder="How did this period go?"
-            value={selfText}
-            onChange={(e) => setSelfText(e.target.value)}
-          />
-          <RatingPicker value={selfRating} onChange={setSelfRating} />
-          <button className="btn btn-primary" onClick={() => submitSelfAssessment(active)}>
-            Submit
-          </button>
-        </Modal>
-      )}
-
-      {active && active.stage === "supervisor_review" && (
-        <Modal title={`Supervisor review — ${active.employee_name}`} onClose={() => setActive(null)}>
-          <p className="text-sm italic" style={{ color: "var(--color-ink-soft)" }}>
-            &ldquo;{active.self_assessment_text}&rdquo; (self-rating: {active.self_rating})
-          </p>
-          <textarea className="input" style={{ height: 80, paddingTop: 10 }} value={comments} onChange={(e) => setComments(e.target.value)} />
-          <RatingPicker value={rating} onChange={setRating} />
-          <button className="btn btn-primary" onClick={() => submitSupervisorReview(active)}>
-            Submit
-          </button>
-        </Modal>
-      )}
-
-      {active && active.stage === "division_head_review" && (
-        <Modal title={`Division Head review — ${active.employee_name}`} onClose={() => setActive(null)}>
-          <p className="text-sm italic" style={{ color: "var(--color-ink-soft)" }}>
-            Supervisor: &ldquo;{active.supervisor_comments}&rdquo; (rating: {active.supervisor_rating})
-          </p>
-          <textarea className="input" style={{ height: 80, paddingTop: 10 }} value={comments} onChange={(e) => setComments(e.target.value)} />
-          <RatingPicker value={rating} onChange={setRating} />
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={salaryRevision} onChange={(e) => setSalaryRevision(e.target.checked)} />
-            Recommend a salary revision
-          </label>
-          <button className="btn btn-primary" onClick={() => submitDivisionHeadReview(active)}>
-            Complete appraisal
-          </button>
-        </Modal>
-      )}
-    </div>
-  );
-}
-
-function RatingPicker({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  return (
-    <div className="flex gap-1.5">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          className="w-11 h-11 rounded-lg text-sm font-semibold"
-          style={{
-            background: value === n ? "var(--color-primary)" : "var(--color-surface-2)",
-            color: value === n ? "var(--color-primary-ink)" : "var(--color-ink-soft)",
-          }}
-          onClick={() => onChange(n)}
-        >
-          {n}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function AppraisalStatTile({ label, value, tone }: { label: string; value: number; tone: "ok" | "warn" | "info" }) {
-  const colors = {
-    ok: { bg: "var(--color-ok-tint)", fg: "var(--color-ok)" },
-    warn: { bg: "var(--color-warn-tint)", fg: "var(--color-warn)" },
-    info: { bg: "var(--color-primary-tint)", fg: "var(--color-primary)" },
-  }[tone];
-  return (
-    <div className="card flex items-center justify-between">
-      <span className="text-sm font-medium" style={{ color: "var(--color-ink-soft)" }}>
-        {label}
-      </span>
-      <span className="text-lg font-bold px-3 py-1 rounded-full" style={{ background: colors.bg, color: colors.fg }}>
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 grid place-items-center p-4 z-50" style={{ background: "rgb(0 0 0 / 0.4)" }}>
-      <div className="card grid gap-3 w-full max-w-md">
-        <h3 className="text-base font-semibold">{title}</h3>
-        {children}
-        <button className="btn btn-ghost" onClick={onClose}>
-          Close
-        </button>
-      </div>
-    </div>
+      {starting && <Dialog title="Start a review round" onClose={() => setStarting(false)}><RecordForm submit="Start for all active staff" onDone={() => setStarting(false)} fields={[{ name: "name", label: "Name", required: true, wide: true, hint: "For example, Annual review 2027." }, { name: "period_start", label: "From", type: "date", required: true }, { name: "period_end", label: "To", type: "date", required: true }]} save={(v) => api.post("/api/appraisal/cycles", v)} /></Dialog>}
+    </Page>
   );
 }

@@ -1,44 +1,30 @@
-import {
-  LayoutDashboard,
-  BadgeCheck,
-  Users,
-  Clock,
-  CalendarDays,
-  UserPlus,
-  Star,
-  Package,
-  Wallet,
-  FileBarChart,
-  ShieldCheck,
-  type LucideIcon,
-} from "lucide-react";
+import { BadgeCheck, CalendarDays, Clock, FileText, LayoutDashboard, type LucideIcon, Package, Settings, Star, UserPlus, UserRound, Users, Wallet } from "lucide-react";
+import type { CurrentUser } from "@/lib/auth";
 
-/** One source of truth for every top-level module link, shared by the
- * desktop sidebar and the mobile bottom tab bar. `permission` gates
- * visibility via useAuth().hasPermission(); omit it for links every
- * signed-in user should see. */
 export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  permission?: string;
+  /** Who sees the link and may open the page. The server checks every request as well. */
+  show: (u: CurrentUser) => boolean;
   /** Gets its own tab on phones; everything else is under More. */
   mobile?: boolean;
 }
 
+export const can = (u: CurrentUser, code: string) => u.permissions.includes(code);
+const beyondOwn = (code: string) => (u: CurrentUser) => u.scope !== "own" && can(u, code);
+
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "report:view", mobile: true },
-  // Approvals has no single permission code of its own — it's a view onto
-  // whichever *:approve codes the signed-in role holds (see
-  // backend/app/core/permissions.py). Gate on any one of them.
-  { href: "/approvals", label: "Approvals", icon: BadgeCheck, mobile: true },
-  { href: "/employees", label: "Employees", icon: Users, permission: "employee:view" },
-  { href: "/attendance", label: "Attendance", icon: Clock, permission: "attendance:view", mobile: true },
-  { href: "/leave", label: "Leave", icon: CalendarDays, permission: "leave:view", mobile: true },
-  { href: "/recruitment", label: "Recruitment", icon: UserPlus, permission: "recruitment:view" },
-  { href: "/appraisal", label: "Appraisal", icon: Star, permission: "appraisal:view" },
-  { href: "/assets", label: "Assets", icon: Package, permission: "asset:view" },
-  { href: "/payroll", label: "Payroll", icon: Wallet, permission: "payroll:view" },
-  { href: "/reports", label: "Reports", icon: FileBarChart, permission: "report:view" },
-  { href: "/admin", label: "Admin", icon: ShieldCheck, permission: "user:view" },
+  { href: "/dashboard", label: "Today", icon: LayoutDashboard, show: beyondOwn("report:view"), mobile: true },
+  { href: "/profile", label: "My profile", icon: UserRound, show: () => true, mobile: true },
+  { href: "/attendance", label: "Attendance", icon: Clock, show: (u) => can(u, "attendance:view"), mobile: true },
+  { href: "/leave", label: "Leave", icon: CalendarDays, show: (u) => can(u, "leave:view"), mobile: true },
+  { href: "/appraisal", label: "Reviews", icon: Star, show: (u) => can(u, "appraisal:view") },
+  { href: "/approvals", label: "Approvals", icon: BadgeCheck, show: (u) => u.scope !== "own" && u.permissions.some((c) => c.endsWith(":approve") && c !== "payroll:approve" && c !== "appraisal:approve") },
+  { href: "/employees", label: "Employees", icon: Users, show: beyondOwn("employee:view") },
+  { href: "/recruitment", label: "Hiring", icon: UserPlus, show: beyondOwn("recruitment:view") },
+  { href: "/assets", label: "Assets", icon: Package, show: beyondOwn("asset:view") },
+  { href: "/payroll", label: "Payroll", icon: Wallet, show: (u) => u.scope === "organisation" && can(u, "payroll:view") },
+  { href: "/reports", label: "Reports", icon: FileText, show: beyondOwn("report:view") },
+  { href: "/admin", label: "Settings", icon: Settings, show: (u) => can(u, "role:admin") },
 ];

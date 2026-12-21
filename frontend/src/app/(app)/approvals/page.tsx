@@ -1,232 +1,74 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Check, X, Undo2, Search } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { FormEvent, useState } from "react";
+import { day, Dialog, Load, Page, plural, Problem, readable, SearchBox, words } from "@/components/ui";
+import { api } from "@/lib/api";
+import { useAction, useData } from "@/lib/data";
 
-interface ApprovalStep {
-  id: number;
-  level_order: number;
-  approver_name: string;
-  action: string;
-  remark: string;
-  created_at: string;
-}
-
-interface ApprovalRequest {
-  id: number;
-  request_type: string;
-  object_id: number;
-  requested_by_name: string | null;
-  status: string;
-  current_level_order: number;
-  summary: string;
-  created_at: string;
-  steps: ApprovalStep[];
-}
-
-interface ApprovalCount {
-  request_type: string;
-  label: string;
-  pending_count: number;
-}
-
-type ViewMode = "board" | "list";
+interface Step { id: number; approver_name: string; action: string; remark: string }
+interface Request { id: number; request_type: string; requested_by_name: string | null; summary: string; created_at: string; steps: Step[] }
+const DID: Record<string, string> = { approve: "approved", reject: "rejected", return_for_correction: "sent back" };
 
 export default function ApprovalsPage() {
-  const [requests, setRequests] = useState<ApprovalRequest[]>([]);
-  const [counts, setCounts] = useState<ApprovalCount[]>([]);
-  const [filter, setFilter] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [view, setView] = useState<ViewMode>("board");
-  const [error, setError] = useState("");
-  const [busyId, setBusyId] = useState<number | null>(null);
-  const [remarks, setRemarks] = useState<Record<number, string>>({});
+  const waiting = useData<Request[]>("/api/approvals");
+  const [q, setQ] = useState("");
+  const [saying, setSaying] = useState<{ request: Request; action: "reject" | "return_for_correction" } | null>(null);
+  const [current, setCurrent] = useState(0);
+  const { busy, error, run } = useAction();
 
-  const load = () => {
-    const q = filter ? `?request_type=${filter}` : "";
-    api.get<ApprovalRequest[]>(`/api/approvals${q}`).then(setRequests).catch(() => {});
-    api.get<ApprovalCount[]>("/api/approvals/counts").then(setCounts).catch(() => {});
+  const decide = (r: Request, action: string, remark = "") => {
+    setCurrent(r.id);
+    return run(() => api.post(`/api/approvals/${r.id}/decide`, { action, remark }));
   };
-
-  useEffect(load, [filter]);
-
-  const filteredRequests = useMemo(() => {
-    const q = query.toLowerCase();
-    if (!q) return requests;
-    return requests.filter((r) => r.summary.toLowerCase().includes(q) || (r.requested_by_name ?? "").toLowerCase().includes(q));
-  }, [requests, query]);
-
-  const columns = useMemo(() => {
-    const byType = new Map<string, ApprovalRequest[]>();
-    for (const r of filteredRequests) {
-      const list = byType.get(r.request_type) ?? [];
-      list.push(r);
-      byType.set(r.request_type, list);
-    }
-    return counts
-      .filter((c) => byType.has(c.request_type))
-      .map((c) => ({ type: c.request_type, label: c.label, requests: byType.get(c.request_type) ?? [] }));
-  }, [filteredRequests, counts]);
-
-  async function decide(id: number, action: "approve" | "reject" | "return_for_correction") {
-    setBusyId(id);
-    setError("");
-    try {
-      await api.post(`/api/approvals/${id}/decide`, { action, remark: remarks[id] ?? "" });
-      load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not record the decision");
-    } finally {
-      setBusyId(null);
-    }
-  }
+  const sendRemark = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (await decide(saying!.request, saying!.action, String(new FormData(e.currentTarget).get("remark")))) setSaying(null);
+  };
+  const rows = waiting.data?.filter((r) => `${r.requested_by_name} ${r.summary}`.toLowerCase().includes(q.toLowerCase())) ?? [];
+  const kinds = [...new Set(rows.map((r) => r.request_type))];
 
   return (
-    <div className="grid gap-6">
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
-            Approvals Center
-          </h1>
-          <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>
-            Everything pending your decision, across every module.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--color-ink-faint)" }} />
-            <input className="input pl-9 h-11 text-sm w-full sm:w-60" placeholder="Search requests…" value={query} onChange={(e) => setQuery(e.target.value)} />
+    <Page title="Approvals" note={waiting.data && (waiting.data.length ? `${plural(waiting.data.length, "request")} waiting for you` : "Nothing waiting for you")} actions={!!waiting.data?.length && <SearchBox label="Find a request" value={q} onChange={setQ} />}>
+      {error && !saying && <Problem message={error} />}
+      <Load from={waiting}>
+        {(all) => !all.length ? null : !rows.length ? <p className="py-6">No request matches your search.</p> : (
+          <div className="grid gap-8 items-start grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))]">
+            {kinds.map((kind) => {
+              const inKind = rows.filter((r) => r.request_type === kind);
+              return (
+                <section key={kind}>
+                  <h2 className="text-xl pb-3" style={{ borderBottom: "2px solid var(--color-ink)" }}>{words(kind)} <span className="font-normal" style={{ color: "var(--color-ink-soft)" }}>{inKind.length}</span></h2>
+                  {inKind.map((r) => (
+                    <article key={r.id} className="grid gap-3 py-5" style={{ borderBottom: "1px solid var(--color-line)" }}>
+                      <div>
+                        <p className="font-semibold">{r.requested_by_name ?? "HR"}</p>
+                        <p>{readable(r.summary)}</p>
+                        <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>Asked on {day(r.created_at)}</p>
+                        {r.steps.map((s) => <p key={s.id} className="text-sm" style={{ color: "var(--color-ink-soft)" }}>{DID[s.action]} by {s.approver_name}{s.remark && `: ${s.remark}`}</p>)}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <button className="btn btn-primary" disabled={busy} onClick={() => decide(r, "approve")}>{busy && current === r.id ? "Saving" : "Approve"}</button>
+                        <button className="btn btn-ghost" disabled={busy} onClick={() => setSaying({ request: r, action: "return_for_correction" })}>Send back</button>
+                        <button className="btn btn-ghost" disabled={busy} style={{ color: "var(--color-bad)" }} onClick={() => setSaying({ request: r, action: "reject" })}>Reject</button>
+                      </div>
+                    </article>
+                  ))}
+                </section>
+              );
+            })}
           </div>
-          <div className="flex rounded-lg overflow-hidden" style={{ border: "1px solid var(--color-line)" }}>
-            <button
-              className="h-10 px-4 text-xs font-semibold"
-              style={{
-                background: view === "board" ? "var(--color-primary-tint)" : "var(--color-surface)",
-                color: view === "board" ? "var(--color-primary)" : "var(--color-ink-soft)",
-              }}
-              onClick={() => setView("board")}
-            >
-              Board
-            </button>
-            <button
-              className="h-10 px-4 text-xs font-semibold"
-              style={{
-                background: view === "list" ? "var(--color-primary-tint)" : "var(--color-surface)",
-                color: view === "list" ? "var(--color-primary)" : "var(--color-ink-soft)",
-              }}
-              onClick={() => setView("list")}
-            >
-              List
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {error && <div className="card chip-bad">{error}</div>}
-
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        <button className={`chip ${filter === null ? "chip-info" : "chip-mute"}`} onClick={() => setFilter(null)}>
-          All
-        </button>
-        {counts.map((c) => (
-          <button key={c.request_type} className={`chip ${filter === c.request_type ? "chip-info" : "chip-mute"}`} onClick={() => setFilter(c.request_type)}>
-            {c.label} {c.pending_count > 0 && `(${c.pending_count})`}
-          </button>
-        ))}
-      </div>
-
-      {requests.length === 0 && (
-        <div className="card py-10 text-center grid gap-1">
-          <p className="text-sm font-medium">Nothing pending your decision right now.</p>
-          <p className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
-            New requests will show up here as soon as they need you.
-          </p>
-        </div>
+        )}
+      </Load>
+      {saying && (
+        <Dialog title={saying.action === "reject" ? "Reject this request" : "Send back for changes"} onClose={() => setSaying(null)}>
+          <form className="grid gap-4" onSubmit={sendRemark}>
+            <p>{saying.request.requested_by_name ?? "HR"}: {readable(saying.request.summary)}</p>
+            <div><label className="label" htmlFor="remark">Tell them why</label><textarea id="remark" name="remark" className="input" style={{ height: "6rem", paddingBlock: ".75rem" }} required maxLength={2000} autoFocus /></div>
+            {error && <Problem message={error} />}
+            <div><button className="btn btn-primary" disabled={busy}>{busy ? "Sending" : saying.action === "reject" ? "Reject request" : "Send back"}</button></div>
+          </form>
+        </Dialog>
       )}
-
-      {requests.length > 0 && filteredRequests.length === 0 && (
-        <div className="card py-8 text-center text-sm" style={{ color: "var(--color-ink-faint)" }}>
-          No requests match &ldquo;{query}&rdquo;.
-        </div>
-      )}
-
-      {view === "board" ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 items-start">
-          {columns.map((col) => (
-            <div key={col.type} className="grid gap-3 content-start">
-              <div className="flex items-center justify-between px-1">
-                <h3 className="text-sm font-semibold">{col.label}</h3>
-                <span className="chip chip-mute">{col.requests.length}</span>
-              </div>
-              <div className="grid gap-3">
-                {col.requests.map((r) => (
-                  <ApprovalCard key={r.id} request={r} busy={busyId === r.id} remark={remarks[r.id] ?? ""} onRemarkChange={(v) => setRemarks({ ...remarks, [r.id]: v })} onDecide={decide} />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="grid gap-3">
-          {filteredRequests.map((r) => (
-            <ApprovalCard key={r.id} request={r} busy={busyId === r.id} remark={remarks[r.id] ?? ""} onRemarkChange={(v) => setRemarks({ ...remarks, [r.id]: v })} onDecide={decide} showType />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ApprovalCard({
-  request: r,
-  busy,
-  remark,
-  onRemarkChange,
-  onDecide,
-  showType,
-}: {
-  request: ApprovalRequest;
-  busy: boolean;
-  remark: string;
-  onRemarkChange: (v: string) => void;
-  onDecide: (id: number, action: "approve" | "reject" | "return_for_correction") => void;
-  showType?: boolean;
-}) {
-  return (
-    <div className="card grid gap-3">
-      <div>
-        {showType && <span className="chip chip-info mb-1.5">{r.request_type.replace(/_/g, " ")}</span>}
-        <p className="font-semibold text-sm">{r.summary}</p>
-        <p className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
-          Requested by {r.requested_by_name ?? "—"} · Level {r.current_level_order}
-        </p>
-      </div>
-
-      {r.steps.length > 0 && (
-        <div className="grid gap-1 text-xs" style={{ color: "var(--color-ink-faint)" }}>
-          {r.steps.map((s) => (
-            <div key={s.id}>
-              {s.approver_name} {s.action.replace(/_/g, " ")} at level {s.level_order}
-              {s.remark && ` — "${s.remark}"`}
-            </div>
-          ))}
-        </div>
-      )}
-
-      <input className="input h-11 text-sm" placeholder="Remark (optional)" value={remark} onChange={(e) => onRemarkChange(e.target.value)} />
-
-      <div className="flex gap-2">
-        <button className="btn btn-primary flex-1" disabled={busy} onClick={() => onDecide(r.id, "approve")}>
-          <Check size={16} /> Approve
-        </button>
-        <button className="btn btn-ghost flex-1" disabled={busy} onClick={() => onDecide(r.id, "return_for_correction")}>
-          <Undo2 size={16} /> Return
-        </button>
-        <button className="btn btn-ghost flex-1" style={{ color: "var(--color-bad)" }} disabled={busy} onClick={() => onDecide(r.id, "reject")}>
-          <X size={16} /> Reject
-        </button>
-      </div>
-    </div>
+    </Page>
   );
 }

@@ -33,6 +33,13 @@ export class ApiError extends Error {
   }
 }
 
+let running = 0;
+/** Tells the progress bar how many requests are in flight. */
+function active(change: number) {
+  running += change;
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("requests", { detail: running }));
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers: Record<string, string> = {
@@ -41,7 +48,16 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  const changes = !!options.method && !path.startsWith("/api/auth/");
+  active(1);
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE_URL}${path}`, { ...options, headers });
+  } catch {
+    throw new ApiError("Can't reach the server. Check your connection.", 0);
+  } finally {
+    active(-1);
+  }
 
   // A 401 from the sign-in calls means a wrong password or code, not an ended session.
   if (res.status === 401 && !/^\/api\/auth\/(login|verify-otp)$/.test(path)) {
@@ -53,7 +69,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
 
   if (!res.ok) {
-    let detail = "Something went wrong";
+    let detail = res.status >= 500 ? "The server had a problem. Please try again." : "That did not work. Please try again.";
     try {
       const body = await res.json();
       detail = Array.isArray(body.detail) ? body.detail.map((d: { msg: string }) => d.msg).join(". ") : body.detail || detail;
@@ -63,8 +79,9 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new ApiError(detail, res.status);
   }
 
-  if (res.status === 204) return null as T;
-  return res.json();
+  const body = res.status === 204 ? (null as T) : await res.json();
+  if (changes) window.dispatchEvent(new Event("data-changed")); // lists on screen reload (lib/data.ts)
+  return body;
 }
 
 export const api = {

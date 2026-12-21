@@ -11,3 +11,4 @@ node_modules/
 # The backend is its own repository, checked out here for local work.
 backend/
 out/
+*.tsbuildinfo

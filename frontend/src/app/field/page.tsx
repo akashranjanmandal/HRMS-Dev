@@ -1,10 +1,13 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CheckCircle2, CloudOff, FileText, LogIn, LogOut, MapPin, RefreshCw, TriangleAlert, Wifi } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { Camera as CameraIcon, CheckCircle2, CloudOff, FileText, LogIn, LogOut, RefreshCw, TriangleAlert, Wifi } from "lucide-react";
+import { Camera } from "@/components/Camera";
+import { useSlow, WAKING } from "@/components/Loader";
 import { Logo } from "@/components/Logo";
+import { SecretInput } from "@/components/SecretInput";
 import {
-  allRecords, clearRecords, FieldKind, FieldRecord, forgetProfile, hashPin, loadProfile, locate, MAX_WRONG_PINS, Profile, putRecord, saveProfile, shrinkPhoto, signIn, sync,
+  allRecords, clearRecords, fetchToday, FieldKind, FieldRecord, forgetProfile, hashPin, loadProfile, localDay, locate, MAX_WRONG_PINS, Profile, putRecord, savedToday, saveProfile, signIn, sync,
 } from "@/lib/field";
 
 const LABEL: Record<FieldKind, string> = { login: "Signed in", logout: "Signed out", check_in: "Checked in", check_out: "Checked out", report: "Site report" };
@@ -148,6 +151,7 @@ function PasswordForm({ email: fixedEmail, onDone, onCancel }: { email?: string;
   const [needCode, setNeedCode] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const slow = useSlow(busy, 4000);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -167,7 +171,7 @@ function PasswordForm({ email: fixedEmail, onDone, onCancel }: { email?: string;
     <form onSubmit={submit} className="card grid gap-4">
       <h1 className="text-2xl">Sign in to this phone</h1>
       <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>
-        You need a network for this step. After that the app works offline.
+        Needs a network the first time.
       </p>
       {needCode ? (
         <div>
@@ -182,12 +186,13 @@ function PasswordForm({ email: fixedEmail, onDone, onCancel }: { email?: string;
           </div>
           <div>
             <label className="label" htmlFor="password">Password</label>
-            <input id="password" className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <SecretInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
         </>
       )}
       <ErrorText>{error}</ErrorText>
-      <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button>
+      {slow && <p role="status" className="text-sm fade-in" style={{ color: "var(--color-ink-soft)" }}>{WAKING}</p>}
       {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel}>Back</button>}
     </form>
   );
@@ -197,7 +202,7 @@ function PinInput({ id, label, value, onChange }: { id: string; label: string; v
   return (
     <div>
       <label className="label" htmlFor={id}>{label}</label>
-      <input id={id} className="input text-center tracking-[0.5em]" type="password" inputMode="numeric" autoComplete="off" minLength={4} maxLength={6} required value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))} />
+      <SecretInput id={id} className="text-center tracking-[0.5em] pl-12" inputMode="numeric" autoComplete="off" minLength={4} maxLength={6} required value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))} />
     </div>
   );
 }
@@ -218,11 +223,11 @@ function ChoosePin({ onDone }: { onDone: (pin: string) => Promise<void> }) {
       }}
     >
       <h1 className="text-2xl">Choose a PIN</h1>
-      <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>4 to 6 digits. You will use it to sign in when there is no network.</p>
+      <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>4 to 6 digits, for signing in on this phone.</p>
       <PinInput id="pin" label="PIN" value={pin} onChange={setPin} />
       <PinInput id="pin-again" label="PIN again" value={again} onChange={setAgain} />
       <ErrorText>{error}</ErrorText>
-      <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? "Saving…" : "Save PIN"}</button>
+      <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? "Saving" : "Save PIN"}</button>
     </form>
   );
 }
@@ -246,27 +251,9 @@ function PinForm({ profile, onWrong, onDone, onUsePassword }: { profile: Profile
       <p className="text-sm break-all" style={{ color: "var(--color-ink-soft)" }}>{profile.email}</p>
       <PinInput id="pin" label="PIN" value={pin} onChange={setPin} />
       <ErrorText>{profile.wrongPins ? `Wrong PIN. ${MAX_WRONG_PINS - profile.wrongPins} tries left.` : ""}</ErrorText>
-      <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+      <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button>
       <button type="button" className="btn btn-ghost" onClick={onUsePassword}>Use password instead</button>
     </form>
-  );
-}
-
-/** Opens the phone's own camera, which works offline and needs no extra permission screen. */
-function PhotoButton({ label, front, className, disabled, onPhoto }: { label: React.ReactNode; front?: boolean; className: string; disabled?: boolean; onPhoto: (f: File) => void }) {
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <>
-      <button type="button" className={className} disabled={disabled} onClick={() => input.current?.click()}>{label}</button>
-      <input
-        ref={input} type="file" accept="image/*" capture={front ? "user" : "environment"} hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) onPhoto(file);
-        }}
-      />
-    </>
   );
 }
 
@@ -284,11 +271,16 @@ function Home({ profile, record, onSignOut, onRemove }: {
   const [signingIn, setSigningIn] = useState(false);
   const [report, setReport] = useState<{ title: string; notes: string; photo?: string } | null>(null);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [server, setServer] = useState(() => savedToday(profile.id));
+  const [camera, setCamera] = useState<"" | "selfie" | "report">("");
 
   const refresh = useCallback(async () => setRecords(await allRecords()), []);
   const send = useCallback(async () => {
     await refresh();
-    setNeedSignIn((await sync(profile.id)) === "sign-in");
+    const result = await sync(profile.id);
+    setNeedSignIn(result === "sign-in");
+    // Read the server's day before the list, so the screen never flips back to "Not checked in" in between.
+    if (result === "done") await fetchToday(profile.id).then(setServer, (e) => e?.status === 401 && setNeedSignIn(true));
     await refresh();
   }, [profile.id, refresh]);
 
@@ -296,10 +288,13 @@ function Home({ profile, record, onSignOut, onRemove }: {
     send();
     // "online" fires only on a full change of state; the timer covers a weak signal that comes and goes.
     const timer = setInterval(send, 60_000);
+    const onVisible = () => document.visibilityState === "visible" && send();
     window.addEventListener("online", send);
+    document.addEventListener("visibilitychange", onVisible); // they may have used another device meanwhile
     return () => {
       clearInterval(timer);
       window.removeEventListener("online", send);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [send]);
 
@@ -315,8 +310,12 @@ function Home({ profile, record, onSignOut, onRemove }: {
     setBusy("");
   }
 
-  const today = new Date().toDateString();
-  const last = records.filter((r) => (r.kind === "check_in" || r.kind === "check_out") && new Date(r.captured_at).toDateString() === today).at(-1);
+  // The day so far: what the server knows, plus anything still waiting on this phone.
+  const pending = (kind: FieldKind) => records.find((r) => r.kind === kind && r.state === "waiting" && localDay(new Date(r.captured_at)) === localDay())?.captured_at;
+  const known = server?.date === localDay() ? server : null;
+  const inAt = known?.in ?? pending("check_in");
+  const outAt = known?.out ?? pending("check_out");
+  const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const waiting = records.filter((r) => r.state === "waiting");
   const unsent = records.filter((r) => r.state !== "sent").length;
 
@@ -335,28 +334,29 @@ function Home({ profile, record, onSignOut, onRemove }: {
 
   return (
     <>
+      {camera && (
+        <Camera
+          front={camera === "selfie"} title={camera === "selfie" ? "Take a selfie to check in" : "Photo for your report"} onClose={() => setCamera("")}
+          onPhoto={(photo) => {
+            setCamera("");
+            if (camera === "report") setReport((r) => r && { ...r, photo });
+            else run("Finding your location", async () => record("check_in", { photo_base64: photo, ...(await locate(30_000)) }));
+          }}
+        />
+      )}
       <section className="card grid gap-4">
         <div>
           <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>{new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</p>
-          <h1 className="text-2xl">{!last ? "Not checked in" : last.kind === "check_in" ? "You are checked in" : "Day finished"}</h1>
-          {last && <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>{LABEL[last.kind]} at {new Date(last.captured_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</p>}
+          <h1 className="text-2xl">{outAt ? "Day finished" : inAt ? "You are checked in" : "Not checked in"}</h1>
+          {inAt && <p style={{ color: "var(--color-ink-soft)" }}>In at {clock(inAt)}{outAt && `, out at ${clock(outAt)}`}</p>}
         </div>
-        {!last && (
-          <PhotoButton
-            front className="btn btn-primary btn-lg" disabled={!!busy} label={<><Camera size={20} /> {busy || "Take selfie and check in"}</>}
-            onPhoto={(file) => run("Finding your location…", async () => {
-              const photo_base64 = await shrinkPhoto(file);
-              await record("check_in", { photo_base64, ...(await locate(30_000)) });
-            })}
-          />
-        )}
-        {last?.kind === "check_in" && (
-          <button className="btn btn-primary btn-lg" disabled={!!busy} onClick={() => run("Finding your location…", async () => record("check_out", await locate(30_000)))}>
+        {!inAt && <button className="btn btn-primary btn-lg" disabled={!!busy} onClick={() => setCamera("selfie")}><CameraIcon size={20} /> {busy || "Take selfie and check in"}</button>}
+        {inAt && !outAt && (
+          <button className="btn btn-primary btn-lg" disabled={!!busy} onClick={() => run("Finding your location", async () => record("check_out", await locate(30_000)))}>
             <LogOut size={20} /> {busy || "Check out"}
           </button>
         )}
         <ErrorText>{error}</ErrorText>
-        <p className="text-sm flex gap-2" style={{ color: "var(--color-ink-soft)" }}><MapPin size={17} className="flex-none mt-0.5" /> Your time and place are saved on this phone first, then sent.</p>
       </section>
 
       {report ? (
@@ -364,7 +364,7 @@ function Home({ profile, record, onSignOut, onRemove }: {
           className="card grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            run("Saving…", async () => {
+            run("Saving", async () => {
               const place = await locate(10_000).catch(() => ({})); // a report is still useful without a place
               await record("report", { title: report.title, notes: report.notes, photo_base64: report.photo, ...place });
               setReport(null);
@@ -382,7 +382,7 @@ function Home({ profile, record, onSignOut, onRemove }: {
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {report.photo && <img src={report.photo} alt="Photo for this report" className="rounded-lg max-h-56 object-contain" />}
-          <PhotoButton className="btn btn-ghost" label={<><Camera size={18} /> {report.photo ? "Retake photo" : "Add photo"}</>} onPhoto={(f) => shrinkPhoto(f).then((photo) => setReport({ ...report, photo }), () => setError("That photo could not be read."))} />
+          <button type="button" className="btn btn-ghost" onClick={() => setCamera("report")}><CameraIcon size={18} /> {report.photo ? "Retake photo" : "Add photo"}</button>
           <button className="btn btn-primary btn-lg" disabled={!!busy}>{busy || "Save report"}</button>
           <button type="button" className="btn btn-ghost" onClick={() => setReport(null)}>Discard</button>
         </form>
@@ -397,12 +397,11 @@ function Home({ profile, record, onSignOut, onRemove }: {
         </div>
         {needSignIn && (
           <div className="grid gap-2">
-            <p className="text-sm">Your session ended. Sign in once more to send your records. They are safe on this phone.</p>
+            <p className="text-sm">Sign in again to send your records.</p>
             <button className="btn btn-primary" onClick={() => setSigningIn(true)}><LogIn size={18} /> Sign in to send</button>
           </div>
         )}
         {waiting.length > 0 && online && !needSignIn && <button className="btn btn-ghost" onClick={send}><RefreshCw size={18} /> Send now</button>}
-        {records.length === 0 && <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>What you record will be listed here.</p>}
         <ul className="grid">
           {records.slice(-20).reverse().map((r) => (
             <li key={r.client_id} className="flex gap-3 py-3" style={{ borderTop: "1px solid var(--color-line)" }}>
@@ -421,7 +420,7 @@ function Home({ profile, record, onSignOut, onRemove }: {
 
       <section className="grid gap-3">
         <p className="text-sm text-center break-all" style={{ color: "var(--color-ink-soft)" }}>{profile.email}</p>
-        <button className="btn btn-ghost btn-lg" disabled={!!busy} onClick={() => run("Signing out…", onSignOut)}><LogOut size={20} /> Sign out</button>
+        <button className="btn btn-ghost btn-lg" disabled={!!busy} onClick={() => run("Signing out", onSignOut)}><LogOut size={20} /> Sign out</button>
         {confirmRemove ? (
           <div className="card grid gap-3">
             <p className="text-sm">{unsent ? `${unsent} record${unsent > 1 ? "s have" : " has"} not reached the server and would be lost. Send them before removing this account.` : "Remove this account and its records from this phone?"}</p>

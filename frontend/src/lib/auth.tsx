@@ -7,7 +7,8 @@ import {
   useEffect,
   useState,
 } from "react";
-import { api, clearToken, getToken, setToken } from "./api";
+import { api, ApiError, clearToken, getToken, setToken } from "./api";
+import { clearCache } from "./data";
 
 /** Mirrors MeOut in backend/app/schemas/auth.py. */
 export interface CurrentUser {
@@ -16,10 +17,14 @@ export interface CurrentUser {
   role_code: string;
   role_name: string;
   permissions: string[];
+  scope: "own" | "division" | "organisation";
+  full_name: string | null;
+  employee_id: number | null;
+  must_change_password: boolean;
 }
 
-/** The first page someone can actually use: the dashboard needs report:view. */
-export const homeFor = (user: CurrentUser) => (user.permissions.includes("report:view") ? "/dashboard" : "/attendance");
+/** The dashboard is for people who look after others; everyone else starts at their own profile. */
+export const homeFor = (user: CurrentUser) => (user.permissions.includes("report:view") ? "/dashboard" : "/profile");
 
 /** Mirrors LoginOut in backend/app/schemas/auth.py. */
 interface LoginOut {
@@ -30,6 +35,8 @@ interface LoginOut {
 interface AuthState {
   user: CurrentUser | null;
   loading: boolean;
+  /** Signed in, but the server did not answer. */
+  unreachable: boolean;
   /** Step 1: email + password. Returns true when an OTP step is required. */
   login: (email: string, password: string) => Promise<{ mfaRequired: true } | { mfaRequired: false; user: CurrentUser }>;
   /** Step 2: email + the emailed one-time code. */
@@ -47,6 +54,7 @@ const AuthContext = createContext<AuthState | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [unreachable, setUnreachable] = useState(false);
 
   const refresh = useCallback(async () => {
     if (!getToken()) {
@@ -54,13 +62,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
       return;
     }
-    try {
-      setUser(await api.get<CurrentUser>("/api/auth/me"));
-    } catch {
-      setUser(null);
-    } finally {
-      setLoading(false);
+    setLoading(true);
+    setUnreachable(false);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        setUser(await api.get<CurrentUser>("/api/auth/me"));
+        break;
+      } catch (e) {
+        const passing = e instanceof ApiError && (e.status === 0 || e.status >= 500);
+        if (passing && attempt < 6) {
+          await new Promise((r) => setTimeout(r, 2000 * attempt));
+          continue;
+        }
+        setUnreachable(passing);
+        setUser(null);
+        break;
+      }
     }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -72,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (res.mfa_required || !res.access_token) {
       return { mfaRequired: true as const };
     }
+    clearCache();
     setToken(res.access_token);
     const me = await api.get<CurrentUser>("/api/auth/me");
     setUser(me);
@@ -83,6 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!res.access_token) {
       throw new Error("Sign-in did not return an access token");
     }
+    clearCache();
     setToken(res.access_token);
     const me = await api.get<CurrentUser>("/api/auth/me");
     setUser(me);
@@ -96,6 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       /* best effort — the token may already be invalid */
     }
     clearToken();
+    clearCache();
     setUser(null);
     window.location.href = "/login";
   }, []);
@@ -112,7 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, verifyOtp, logout, refresh, hasPermission, hasAnyPermission }}
+      value={{ user, loading, unreachable, login, verifyOtp, logout, refresh, hasPermission, hasAnyPermission }}
     >
       {children}
     </AuthContext.Provider>

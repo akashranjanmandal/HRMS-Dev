@@ -4,6 +4,8 @@ import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { useSlow, WAKING } from "@/components/Loader";
+import { SecretInput } from "@/components/SecretInput";
 import { ApiError } from "@/lib/api";
 import { homeFor, useAuth } from "@/lib/auth";
 
@@ -19,6 +21,7 @@ export default function LoginPage() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const slow = useSlow(busy, 4000);
 
   async function handleCredentials(e: FormEvent) {
     e.preventDefault();
@@ -73,7 +76,6 @@ export default function LoginPage() {
           <Logo onDark />
           <div className="relative">
             <h2 className="text-4xl leading-tight max-w-[14ch]">Office and field teams in one place</h2>
-            <p className="mt-4 max-w-[36ch] text-base opacity-80">Attendance, leave, payroll and approvals, with a field app that keeps working when the network does not.</p>
           </div>
           <svg className="absolute -right-24 -top-10 w-80 opacity-15" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="5.9" aria-hidden>
             <path d="M6 9a6.45 6.45 0 0 1 0 12.9M26 9a6.45 6.45 0 0 0 0 12.9" />
@@ -109,12 +111,10 @@ export default function LoginPage() {
                 <label className="label" htmlFor="password">
                   Password
                 </label>
-                <input
+                <SecretInput
                   id="password"
-                  type="password"
                   required
                   autoComplete="current-password"
-                  className="input"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
@@ -127,13 +127,14 @@ export default function LoginPage() {
               )}
 
               <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
-                {busy ? "Signing in…" : "Continue"}
+                {busy ? "Signing in" : "Sign in"}
               </button>
+              {slow && <p role="status" className="text-sm fade-in" style={{ color: "var(--color-ink-soft)" }}>{WAKING}</p>}
               <span className="text-sm" style={{ color: "var(--color-ink-soft)" }}>
-                Forgot your password? Ask HR for a temporary one.
+                Forgot your password? Ask your administrator.
               </span>
               <Link href="/field" className="text-sm font-semibold underline" style={{ color: "var(--color-primary)" }}>
-                Working on site? Open the field app
+                Open the field app
               </Link>
             </form>
           ) : (
@@ -170,7 +171,7 @@ export default function LoginPage() {
               )}
 
               <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
-                {busy ? "Verifying…" : "Verify and sign in"}
+                {busy ? "Checking" : "Sign in"}
               </button>
               <button
                 type="button"

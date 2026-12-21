@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
+import { readable } from "./ui";
 import { api } from "@/lib/api";
 
 interface Notification {
@@ -44,7 +45,7 @@ export function Notifications() {
           {items.length === 0 && <p className="text-sm py-4" style={{ color: "var(--color-ink-faint)" }}>Nothing yet.</p>}
           {items.map((n) => (
             <div key={n.id} className="py-3 text-sm" style={{ borderTop: "1px solid var(--color-line)", fontWeight: n.read_at ? 400 : 600 }}>
-              {n.message}
+              {readable(n.message)}
               <span className="block text-xs font-normal mt-0.5" style={{ color: "var(--color-ink-faint)" }}>{new Date(n.created_at).toLocaleString()}</span>
             </div>
           ))}

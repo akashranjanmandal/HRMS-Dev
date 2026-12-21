@@ -1,329 +1,83 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Users, CalendarClock, Box, FileWarning, UserCheck } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { Figures, Load, Page, plural, readable, Section } from "@/components/ui";
+import { can } from "@/components/nav";
 import { useAuth } from "@/lib/auth";
+import { useData } from "@/lib/data";
 
-interface AttendanceByDivision {
-  division: string;
-  present: number;
-  field_duty: number;
-  on_leave: number;
-  total_active: number;
-}
-
-interface DashboardSummary {
+interface Summary {
   active_employees: number;
   pending_leave_applications: number;
   assets_issued: number;
   contracts_expiring_30_days: number;
   checked_in_today: number;
-  employee_strength_by_division: { division: string; active_employees: number }[];
-  attendance_by_division: AttendanceByDivision[];
+  attendance_by_division: { division: string; present: number; field_duty: number; on_leave: number; total_active: number }[];
 }
+interface Request { id: number; requested_by_name: string | null; summary: string }
+interface Contract { employee_code: string; employee_name: string; division: string; contract_end_date: string }
 
-interface ApprovalStep {
-  id: number;
-  level_order: number;
-  approver_name: string;
-  action: string;
-  remark: string;
-  created_at: string;
-}
+const PARTS = [["present", "At work", "var(--color-primary)"], ["field_duty", "Waiting for approval", "var(--color-accent)"], ["on_leave", "On leave", "var(--color-ink-faint)"]] as const;
 
-interface ApprovalRequest {
-  id: number;
-  request_type: string;
-  requested_by_name: string | null;
-  summary: string;
-  current_level_order: number;
-  created_at: string;
-  steps: ApprovalStep[];
-}
-
-export default function DashboardPage() {
-  const { user, hasAnyPermission } = useAuth();
-  const [data, setData] = useState<DashboardSummary | null>(null);
-  const [approvals, setApprovals] = useState<ApprovalRequest[] | null>(null);
-  const [error, setError] = useState("");
-
-  const canSeeApprovals = hasAnyPermission(
-    "recruitment:approve",
-    "onboarding:approve",
-    "attendance:approve",
-    "leave:approve",
-    "appraisal:approve",
-    "asset:approve",
-    "payroll:approve"
-  );
-
-  useEffect(() => {
-    api
-      .get<DashboardSummary>("/api/reports/dashboard")
-      .then(setData)
-      .catch((e) => setError(e instanceof ApiError ? e.message : "Could not load the dashboard"));
-
-    if (canSeeApprovals) {
-      api
-        .get<ApprovalRequest[]>("/api/approvals")
-        .then((rows) => setApprovals(rows.slice(0, 5)))
-        .catch(() => setApprovals([]));
-    } else {
-      setApprovals([]);
-    }
-  }, [canSeeApprovals]);
-
-  const maxDivisionStrength = Math.max(
-    1,
-    ...(data?.employee_strength_by_division.map((r) => r.active_employees) ?? [0])
-  );
+export default function TodayPage() {
+  const { user } = useAuth();
+  const approver = user!.permissions.some((c) => c.endsWith(":approve"));
+  const summary = useData<Summary>("/api/reports/dashboard");
+  const waiting = useData<Request[]>(approver ? "/api/approvals" : null);
+  const contracts = useData<Contract[]>("/api/reports/contracts-expiring/preview?days=30");
 
   return (
-    <div className="grid gap-5">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
-            Welcome, {user?.role_name}
-          </h1>
-          <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>
-            A quick look at where things stand today.
-          </p>
-        </div>
-      </div>
-
-      {error && <div className="card chip-bad">{error}</div>}
-
-      {data && (
-        <>
-          <div className="flex flex-wrap gap-3 [&>*]:flex-[1_1_9.5rem]">
-            <StatCard
-              icon={Users}
-              label="Active employees"
-              value={data.active_employees}
-              href="/employees"
-            />
-            <StatCard
-              icon={UserCheck}
-              label="Checked in today"
-              value={data.checked_in_today}
-              sub={
-                data.active_employees > 0
-                  ? `${Math.round((data.checked_in_today / data.active_employees) * 100)}% of active staff`
-                  : undefined
-              }
-              href="/attendance"
-            />
-            <StatCard
-              icon={CalendarClock}
-              label="Pending leave applications"
-              value={data.pending_leave_applications}
-              tone="warn"
-              href="/leave"
-            />
-            <StatCard icon={Box} label="Assets issued" value={data.assets_issued} href="/assets" />
-            <StatCard
-              icon={FileWarning}
-              label="Contracts expiring (30 days)"
-              value={data.contracts_expiring_30_days}
-              tone={data.contracts_expiring_30_days > 0 ? "warn" : undefined}
-              href="/employees"
-            />
-          </div>
-
-          <div className="grid gap-5 xl:grid-cols-[1.15fr_1fr]">
-            <div className="card">
-              <h3 className="text-base font-semibold mb-3">Attendance by division</h3>
-              {data.attendance_by_division.length > 0 ? (
-                <>
-                  <div className="grid gap-2.5">
-                    {data.attendance_by_division.map((row) => {
-                      const total = Math.max(1, row.total_active);
-                      return (
-                        <div key={row.division} className="flex items-center gap-3">
-                          <span
-                            className="w-28 sm:w-48 text-sm flex-none"
-                            style={{ color: "var(--color-ink-soft)" }}
-                          >
-                            {row.division}
-                          </span>
-                          <div
-                            className="flex-1 h-2.5 rounded-full overflow-hidden flex"
-                            style={{ background: "var(--color-surface-2)" }}
-                          >
-                            <div
-                              className="h-full"
-                              style={{ background: "var(--color-primary)", width: `${(row.present / total) * 100}%` }}
-                            />
-                            <div
-                              className="h-full"
-                              style={{ background: "var(--color-accent)", width: `${(row.field_duty / total) * 100}%` }}
-                            />
-                            <div
-                              className="h-full"
-                              style={{
-                                background: "var(--color-ink-faint)",
-                                opacity: 0.45,
-                                width: `${(row.on_leave / total) * 100}%`,
-                              }}
-                            />
-                          </div>
-                          <span
-                            className="w-16 text-sm text-right flex-none"
-                            style={{ color: "var(--color-ink-faint)" }}
-                          >
-                            {row.present + row.field_duty} / {row.total_active}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="flex gap-4 mt-4 text-xs" style={{ color: "var(--color-ink-soft)" }}>
-                    <Legend color="var(--color-primary)" label="At site" />
-                    <Legend color="var(--color-accent)" label="Field duty" />
-                    <Legend color="var(--color-ink-faint)" opacity={0.45} label="On leave" />
-                  </div>
-                </>
-              ) : data.employee_strength_by_division.length > 0 ? (
-                <div className="grid gap-2">
-                  {data.employee_strength_by_division.map((row) => (
-                    <div key={row.division} className="flex items-center gap-3">
-                      <span className="w-40 text-sm truncate" style={{ color: "var(--color-ink-soft)" }}>
-                        {row.division}
-                      </span>
-                      <div className="flex-1 h-2 rounded-full" style={{ background: "var(--color-surface-2)" }}>
-                        <div
-                          className="h-2 rounded-full"
-                          style={{
-                            background: "var(--color-primary)",
-                            width: `${(row.active_employees / maxDivisionStrength) * 100}%`,
-                          }}
-                        />
-                      </div>
-                      <span className="w-8 text-sm text-right font-semibold">{row.active_employees}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <EmptyState text="No division-level data is visible for your role." />
-              )}
-            </div>
-
-            <div className="card">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-base font-semibold">Waiting for you</h3>
-                {canSeeApprovals && (
-                  <Link
-                    href="/approvals"
-                    className="text-sm font-medium"
-                    style={{ color: "var(--color-primary)" }}
-                  >
-                    Open Approvals
-                  </Link>
-                )}
-              </div>
-
-              {!canSeeApprovals ? (
-                <EmptyState text="You don't have any approvals routed to you." />
-              ) : approvals === null ? (
-                <p className="text-sm" style={{ color: "var(--color-ink-faint)" }}>
-                  Loading…
-                </p>
-              ) : approvals.length === 0 ? (
-                <EmptyState text="Nothing pending your decision right now." />
-              ) : (
-                <div className="grid gap-3">
-                  {approvals.map((a) => (
-                    <Link
-                      key={a.id}
-                      href="/approvals"
-                      className="flex items-center justify-between gap-3 pb-3 last:pb-0"
-                      style={{ borderBottom: "1px solid var(--color-line)" }}
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold truncate">{a.requested_by_name ?? "—"}</p>
-                        <p className="text-xs truncate" style={{ color: "var(--color-ink-faint)" }}>
-                          {a.summary}
-                        </p>
-                      </div>
-                      <span className="chip chip-warn flex-none">Level {a.current_level_order}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function Legend({ color, opacity, label }: { color: string; opacity?: number; label: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <i
-        className="inline-block w-2.5 h-2.5 rounded-sm"
-        style={{ background: color, opacity: opacity ?? 1 }}
-      />
-      {label}
-    </span>
-  );
-}
-
-function EmptyState({ text }: { text: string }) {
-  return (
-    <p className="text-sm py-6 text-center" style={{ color: "var(--color-ink-faint)" }}>
-      {text}
-    </p>
-  );
-}
-
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  sub,
-  tone,
-  href,
-}: {
-  icon: typeof Users;
-  label: string;
-  value: number;
-  sub?: string;
-  tone?: "warn";
-  href?: string;
-}) {
-  const content = (
-    <div className="card flex items-center gap-3 h-full">
-      <div
-        className="w-10 h-10 rounded-lg grid place-items-center flex-none"
-        style={{
-          background: tone === "warn" ? "var(--color-warn-tint)" : "var(--color-primary-tint)",
-          color: tone === "warn" ? "var(--color-warn)" : "var(--color-primary)",
-        }}
-      >
-        <Icon size={18} />
-      </div>
-      <div className="min-w-0">
-        <div className="text-2xl font-bold leading-tight">{value}</div>
-        <div className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
-          {label}
-        </div>
-        {sub && (
-          <div className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
-            {sub}
+    <Page title={new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })} note={user!.scope === "division" ? "Your division" : undefined}>
+      <Load from={summary} rows={6}>
+        {(d) => (
+          <div className="grid gap-10">
+            <Figures items={[["Checked in", `${d.checked_in_today} of ${d.active_employees}`], ["Leave requests waiting", d.pending_leave_applications], ["Assets with staff", d.assets_issued], ["Contracts ending within 30 days", d.contracts_expiring_30_days]]} />
+            <Section title="Who is in" actions={<Legend />}>
+              <ul>
+                {d.attendance_by_division.filter((r) => r.total_active).map((r) => (
+                  <li key={r.division} className="grid grid-cols-[1fr_auto] sm:grid-cols-[14rem_1fr_7rem] items-center gap-x-6 gap-y-2 py-4" style={{ borderBottom: "1px solid var(--color-line)" }}>
+                    <span className="font-medium">{r.division}</span>
+                    <span className="flex h-3 max-sm:order-3 max-sm:col-span-2" style={{ background: "var(--color-surface-2)" }}>
+                      {PARTS.map(([key, label, colour]) => <i key={key} title={`${label}: ${r[key]}`} className="h-full" style={{ width: `${(r[key] / r.total_active) * 100}%`, background: colour, transition: "width .5s" }} />)}
+                    </span>
+                    <span className="text-right tabular-nums">{r.present + r.field_duty} of {r.total_active}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
           </div>
         )}
+      </Load>
+      <div className="grid xl:grid-cols-2 gap-10">
+        {approver && (
+          <Section title="Waiting for your decision" actions={can(user!, "leave:approve") && <Link href="/approvals" className="font-semibold underline" style={{ color: "var(--color-primary)" }}>Open all</Link>}>
+            <Load from={waiting} rows={4}>
+              {(rows) => rows.length ? rows.slice(0, 6).map((r) => (
+                <Link key={r.id} href="/approvals" className="block py-3.5 hover:underline" style={{ borderBottom: "1px solid var(--color-line)" }}>
+                  <b className="font-semibold">{r.requested_by_name ?? "HR"}</b><span className="block text-sm" style={{ color: "var(--color-ink-soft)" }}>{readable(r.summary)}</span>
+                </Link>
+              )) : <p className="py-6">Nothing is waiting for you.</p>}
+            </Load>
+          </Section>
+        )}
+        <Section title="Contracts ending soon">
+          <Load from={contracts} rows={4}>
+            {(rows) => rows.length ? rows.slice(0, 6).map((c) => {
+              const left = Math.round((Date.parse(c.contract_end_date) - Date.now()) / 864e5) + 1;
+              return (
+                <div key={c.employee_code} className="flex justify-between gap-4 py-3.5" style={{ borderBottom: "1px solid var(--color-line)" }}>
+                  <span><b className="font-semibold">{c.employee_name}</b><span className="block text-sm" style={{ color: "var(--color-ink-soft)" }}>{c.division}</span></span>
+                  <span className="whitespace-nowrap">{left <= 0 ? "Ended" : plural(left, "day") + " left"}</span>
+                </div>
+              );
+            }) : <p className="py-6">No contracts end in the next 30 days.</p>}
+          </Load>
+        </Section>
       </div>
-    </div>
+    </Page>
   );
+}
 
-  if (!href) return content;
-  return (
-    <Link href={href} className="block transition-opacity hover:opacity-80">
-      {content}
-    </Link>
-  );
+function Legend() {
+  return <>{PARTS.map(([key, label, colour]) => <span key={key} className="inline-flex items-center gap-2 text-sm"><i className="w-3 h-3" style={{ background: colour }} />{label}</span>)}</>;
 }

@@ -1,298 +1,77 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Plus, Search } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
+import { useState } from "react";
+import { can } from "@/components/nav";
+import { Employee } from "@/components/Person";
+import { Dialog, Facts, Figures, Load, Page, Pick, Problem, RecordForm, rupees, SearchBox, Status, Table, words } from "@/components/ui";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useAction, useData } from "@/lib/data";
 
-interface Asset {
-  id: number;
-  asset_code: string;
-  name: string;
-  category: string;
-  custodian_employee_id: number | null;
-  custodian_name: string | null;
-  condition: string;
-  status: string;
-  purchase_value: number;
-}
-
-interface Employee {
-  id: number;
-  full_name: string;
-  employee_code: string;
-}
-
-const STATUS_CHIP: Record<string, string> = {
-  in_store: "chip-mute",
-  issued: "chip-ok",
-  pending_return_approval: "chip-warn",
-  disposed: "chip-bad",
-};
-
-const CATEGORIES = ["field_equipment", "it_equipment", "vehicle", "furniture", "other"];
+interface Asset { id: number; asset_code: string; name: string; category: string; serial_number: string; purchase_value: number; purchase_date: string | null; division_id: number | null; custodian_employee_id: number | null; custodian_name: string | null; condition: string; status: string; disposal_notes: string }
+const options = (list: string[]) => list.map((c) => [c, words(c)] as [string, string]);
+const KINDS = options(["field_equipment", "it_equipment", "vehicle", "furniture", "other"]);
 
 export default function AssetsPage() {
-  const { hasPermission } = useAuth();
-  const [assets, setAssets] = useState<Asset[]>([]);
-  const [employees, setEmployees] = useState<Employee[]>([]);
-  const [error, setError] = useState("");
-  const [showNew, setShowNew] = useState(false);
-  const [issueFor, setIssueFor] = useState<Asset | null>(null);
-  const [newAsset, setNewAsset] = useState({ name: "", category: "field_equipment", purchase_value: "" });
-  const [issueEmployeeId, setIssueEmployeeId] = useState("");
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
-
-  const canCreate = hasPermission("asset:create");
-  const canEdit = hasPermission("asset:edit");
-  const canDelete = hasPermission("asset:delete");
-
-  const load = () => {
-    api.get<Asset[]>("/api/assets").then(setAssets).catch(() => {});
-    api.get<Employee[]>("/api/employees").then(setEmployees).catch(() => {});
-  };
-  useEffect(load, []);
-
-  const counts = useMemo(() => {
-    const byStatus: Record<string, number> = {};
-    for (const a of assets) byStatus[a.status] = (byStatus[a.status] ?? 0) + 1;
-    return byStatus;
-  }, [assets]);
-
-  const totalValue = useMemo(() => assets.reduce((sum, a) => sum + a.purchase_value, 0), [assets]);
-
-  const filtered = assets.filter((a) => {
-    const q = query.toLowerCase();
-    const matchesQuery = a.name.toLowerCase().includes(q) || a.asset_code.toLowerCase().includes(q) || (a.custodian_name ?? "").toLowerCase().includes(q);
-    const matchesStatus = !statusFilter || a.status === statusFilter;
-    return matchesQuery && matchesStatus;
-  });
-
-  async function createAsset(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    try {
-      await api.post("/api/assets", {
-        name: newAsset.name,
-        category: newAsset.category,
-        purchase_value: newAsset.purchase_value ? Number(newAsset.purchase_value) : 0,
-      });
-      setShowNew(false);
-      setNewAsset({ name: "", category: "field_equipment", purchase_value: "" });
-      load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not create the asset");
-    }
-  }
-
-  async function issue(e: React.FormEvent) {
-    e.preventDefault();
-    if (!issueFor) return;
-    setError("");
-    try {
-      await api.post(`/api/assets/${issueFor.id}/issue`, { employee_id: Number(issueEmployeeId) });
-      setIssueFor(null);
-      setIssueEmployeeId("");
-      load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not issue the asset");
-    }
-  }
-
-  async function returnAsset(asset: Asset) {
-    setError("");
-    try {
-      await api.post(`/api/assets/${asset.id}/return`, {});
-      load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not start the return");
-    }
-  }
-
-  async function dispose(asset: Asset) {
-    setError("");
-    try {
-      await api.post(`/api/assets/${asset.id}/dispose`, { notes: "Disposed via asset register" });
-      load();
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Could not dispose the asset");
-    }
-  }
+  const { user } = useAuth();
+  const list = useData<Asset[]>("/api/assets");
+  const people = useData<Employee[]>(can(user!, "asset:edit") ? "/api/employees" : null);
+  const divisions = useData<{ id: number; name: string }[]>(can(user!, "asset:create") && can(user!, "organisation:view") ? "/api/divisions" : null);
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [step, setStep] = useState<"" | "issue" | "transfer" | "repair" | "dispose">("");
+  const [adding, setAdding] = useState(false);
+  const { busy, error, run } = useAction();
+  const open = list.data?.find((a) => a.id === openId);
+  const close = () => { setOpenId(null); setStep(""); };
+  const back = () => setStep("");
+  const edit = can(user!, "asset:edit");
+  const staff = (people.data ?? []).filter((p) => p.status === "active").map((p) => [String(p.id), p.full_name] as [string, string]);
 
   return (
-    <div className="grid gap-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl" style={{ fontFamily: "var(--font-display)" }}>
-            Asset Register
-          </h1>
-          <p className="text-sm" style={{ color: "var(--color-ink-soft)" }}>
-            {assets.length} {assets.length === 1 ? "asset" : "assets"} · ₹{totalValue.toLocaleString()} total value
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "var(--color-ink-faint)" }} />
-            <input className="input pl-9 w-56" placeholder="Search assets…" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </div>
-          {canCreate && (
-            <button className="btn btn-primary" onClick={() => setShowNew((s) => !s)}>
-              <Plus size={16} /> New asset
-            </button>
-          )}
-        </div>
-      </div>
-
-      {error && <div className="card chip-bad">{error}</div>}
-
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        <AssetStatTile label="In store" value={counts.in_store ?? 0} tone="mute" />
-        <AssetStatTile label="Issued" value={counts.issued ?? 0} tone="ok" />
-        <AssetStatTile label="Pending return" value={counts.pending_return_approval ?? 0} tone="warn" />
-        <AssetStatTile label="Disposed" value={counts.disposed ?? 0} tone="bad" />
-      </div>
-
-      <div className="flex gap-2 flex-wrap">
-        <button className={`chip ${statusFilter === null ? "chip-info" : "chip-mute"}`} onClick={() => setStatusFilter(null)}>
-          All
-        </button>
-        {Object.keys(STATUS_CHIP).map((s) => (
-          <button key={s} className={`chip ${statusFilter === s ? "chip-info" : "chip-mute"}`} onClick={() => setStatusFilter(s)}>
-            {s.replace(/_/g, " ")}
-          </button>
-        ))}
-      </div>
-
-      {showNew && (
-        <form onSubmit={createAsset} className="card grid gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-1">
-            <label className="label">Name</label>
-            <input className="input" required value={newAsset.name} onChange={(e) => setNewAsset({ ...newAsset, name: e.target.value })} />
-          </div>
-          <div>
-            <label className="label">Category</label>
-            <select className="input" value={newAsset.category} onChange={(e) => setNewAsset({ ...newAsset, category: e.target.value })}>
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c.replace(/_/g, " ")}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="label">Purchase value (₹)</label>
-            <input
-              className="input"
-              type="number"
-              min={0}
-              value={newAsset.purchase_value}
-              onChange={(e) => setNewAsset({ ...newAsset, purchase_value: e.target.value })}
-            />
-          </div>
-          <div className="sm:col-span-3">
-            <button className="btn btn-primary">Create</button>
-          </div>
-        </form>
-      )}
-
-      {issueFor && (
-        <form onSubmit={issue} className="card grid gap-3 sm:grid-cols-[1fr_auto_auto]">
-          <div>
-            <label className="label">Issue &ldquo;{issueFor.name}&rdquo; to</label>
-            <select className="input" required value={issueEmployeeId} onChange={(e) => setIssueEmployeeId(e.target.value)}>
-              <option value="">Select employee…</option>
-              {employees.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.full_name} ({e.employee_code})
-                </option>
-              ))}
-            </select>
-          </div>
-          <button className="btn btn-primary self-end">Issue</button>
-          <button type="button" className="btn btn-ghost self-end" onClick={() => setIssueFor(null)}>
-            Cancel
-          </button>
-        </form>
-      )}
-
-      <div className="card overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr style={{ color: "var(--color-ink-faint)" }} className="text-left">
-              <th className="pb-2 font-medium">Code</th>
-              <th className="pb-2 font-medium">Name</th>
-              <th className="pb-2 font-medium">Category</th>
-              <th className="pb-2 font-medium">Custodian</th>
-              <th className="pb-2 font-medium">Condition</th>
-              <th className="pb-2 font-medium">Status</th>
-              {(canEdit || canDelete) && <th className="pb-2 font-medium"></th>}
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((a) => (
-              <tr key={a.id} style={{ borderTop: "1px solid var(--color-line)" }}>
-                <td className="py-3 font-mono text-xs">{a.asset_code}</td>
-                <td className="py-3 font-medium">{a.name}</td>
-                <td className="py-3">{a.category.replace(/_/g, " ")}</td>
-                <td className="py-3">{a.custodian_name ?? "—"}</td>
-                <td className="py-3">{a.condition.replace(/_/g, " ")}</td>
-                <td className="py-3">
-                  <span className={`chip ${STATUS_CHIP[a.status] ?? "chip-mute"}`}>{a.status.replace(/_/g, " ")}</span>
-                </td>
-                {(canEdit || canDelete) && (
-                  <td className="py-3 text-right whitespace-nowrap">
-                    {canEdit && a.status === "in_store" && (
-                      <button className="btn btn-ghost h-10 px-3 text-xs" onClick={() => setIssueFor(a)}>
-                        Issue
-                      </button>
-                    )}
-                    {canEdit && a.status === "issued" && (
-                      <button className="btn btn-ghost h-10 px-3 text-xs" onClick={() => returnAsset(a)}>
-                        Return
-                      </button>
-                    )}
-                    {canDelete && a.status === "in_store" && (
-                      <button className="btn btn-ghost h-10 px-3 text-xs" style={{ color: "var(--color-bad)" }} onClick={() => dispose(a)}>
-                        Dispose
-                      </button>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {filtered.length === 0 && (
-          <div className="py-10 text-center grid gap-1">
-            <p className="text-sm font-medium">{assets.length === 0 ? "No assets registered yet." : "No assets match these filters."}</p>
-            {assets.length > 0 && (
-              <p className="text-xs" style={{ color: "var(--color-ink-faint)" }}>
-                Try clearing the search or status filter above.
-              </p>
-            )}
+    <Page title="Assets" actions={can(user!, "asset:create") && <button className="btn btn-primary" onClick={() => setAdding(true)}>Add asset</button>}>
+      <Load from={list} rows={7}>
+        {(all) => (
+          <div className="grid gap-8">
+            <Figures items={[["In total", all.length], ["With staff", all.filter((a) => a.status === "issued").length], ["In store", all.filter((a) => a.status === "in_store").length], ["Bought for", rupees(all.reduce((n, a) => n + a.purchase_value, 0))]]} />
+            <div className="grid gap-2">
+              <div className="flex flex-wrap gap-3">
+                <SearchBox label="Item, code or person" value={q} onChange={setQ} />
+                <Pick label="Status" value={status} onChange={setStatus} options={[["", "Any status"], ...options(["in_store", "issued", "pending_return_approval", "disposed"])]} />
+              </div>
+              <Table rows={all.filter((a) => (!status || a.status === status) && `${a.name} ${a.asset_code} ${a.custodian_name} ${a.serial_number}`.toLowerCase().includes(q.toLowerCase()))} empty="No asset matches." onOpen={(a) => setOpenId(a.id)} columns={[
+                { head: "Item", cell: (a) => a.name }, { head: "Code", cell: (a) => a.asset_code }, { head: "Type", cell: (a) => words(a.category) }, { head: "Held by", cell: (a) => a.custodian_name ?? "No one" }, { head: "Condition", cell: (a) => words(a.condition) }, { head: "Status", cell: (a) => <Status value={a.status} /> },
+              ]} />
+            </div>
           </div>
         )}
-      </div>
-    </div>
-  );
-}
-
-function AssetStatTile({ label, value, tone }: { label: string; value: number; tone: "ok" | "warn" | "bad" | "mute" }) {
-  const colors = {
-    ok: { bg: "var(--color-ok-tint)", fg: "var(--color-ok)" },
-    warn: { bg: "var(--color-warn-tint)", fg: "var(--color-warn)" },
-    bad: { bg: "var(--color-bad-tint)", fg: "var(--color-bad)" },
-    mute: { bg: "var(--color-surface-2)", fg: "var(--color-ink-soft)" },
-  }[tone];
-  return (
-    <div className="card flex items-center justify-between">
-      <span className="text-sm font-medium" style={{ color: "var(--color-ink-soft)" }}>
-        {label}
-      </span>
-      <span className="text-lg font-bold px-3 py-1 rounded-full" style={{ background: colors.bg, color: colors.fg }}>
-        {value}
-      </span>
-    </div>
+      </Load>
+      {open && (
+        <Dialog wide title={open.name} onClose={close}>
+          <div className="grid gap-6">
+            {!step && <Facts items={[["Code", open.asset_code], ["Status", <Status key="s" value={open.status} />], ["Held by", open.custodian_name ?? "No one"], ["Type", words(open.category)], ["Serial number", open.serial_number], ["Condition", words(open.condition)], ["Bought for", rupees(open.purchase_value)], ...(open.disposal_notes ? [["Disposal", open.disposal_notes] as [string, string]] : [])]} />}
+            {error && <Problem message={error} />}
+            {!step && open.status !== "disposed" && (
+              <div className="flex flex-wrap gap-3">
+                {edit && open.status === "in_store" && <button className="btn btn-primary" onClick={() => setStep("issue")}>Give to someone</button>}
+                {edit && open.status === "issued" && <button className="btn btn-primary" onClick={() => setStep("transfer")}>Move to someone else</button>}
+                {edit && open.status === "issued" && <button className="btn btn-ghost" disabled={busy} onClick={async () => { if (await run(() => api.post(`/api/assets/${open.id}/return`, {}))) close(); }}>Return to store</button>}
+                {edit && <button className="btn btn-ghost" onClick={() => setStep("repair")}>Record a repair</button>}
+                {can(user!, "asset:delete") && open.status === "in_store" && <button className="btn btn-ghost" style={{ color: "var(--color-bad)" }} onClick={() => setStep("dispose")}>Dispose</button>}
+              </div>
+            )}
+            {(step === "issue" || step === "transfer") && <RecordForm submit={step === "issue" ? "Send for approval" : "Move now"} onDone={close} fields={[{ name: "who", label: "Person", type: "select", required: true, options: staff, wide: true }, { name: "notes", label: "Notes", wide: true }]} save={(v) => api.post(`/api/assets/${open.id}/${step}`, { [step === "issue" ? "employee_id" : "to_employee_id"]: Number(v.who), notes: v.notes })} />}
+            {step === "repair" && <RecordForm submit="Save" onDone={close} initial={{ condition: "good" }} fields={[{ name: "notes", label: "What was wrong or fixed", type: "textarea", required: true }, { name: "condition", label: "Condition now", type: "select", required: true, options: options(["new", "good", "fair", "needs_repair"]) }]} save={(v) => api.post(`/api/assets/${open.id}/repair`, v)} />}
+            {step === "dispose" && <RecordForm submit="Dispose for good" onDone={close} fields={[{ name: "notes", label: "How it was sold, scrapped or lost", type: "textarea", required: true, hint: "It can't be issued again after this." }]} save={(v) => api.post(`/api/assets/${open.id}/dispose`, v)} />}
+            {step && <button className="font-semibold underline justify-self-start" onClick={back}>Back</button>}
+          </div>
+        </Dialog>
+      )}
+      {adding && <Dialog wide title="Add asset" onClose={() => setAdding(false)}><RecordForm submit="Add asset" onDone={() => setAdding(false)} initial={{ category: "it_equipment", division_id: user!.scope === "division" ? divisions.data?.[0]?.id : "" }} fields={[
+        { name: "name", label: "Item", required: true }, { name: "category", label: "Type", type: "select", required: true, options: KINDS }, { name: "serial_number", label: "Serial number" }, { name: "purchase_value", label: "Price in rupees", type: "number", min: 0, required: true },
+        { name: "purchase_date", label: "Bought on", type: "date" }, { name: "invoice_number", label: "Invoice number" }, ...(divisions.data ? [{ name: "division_id", label: "Division", type: "select" as const, options: divisions.data.map((d) => [String(d.id), d.name] as [string, string]), hint: "Leave empty if everyone shares it." }] : []), { name: "specification", label: "Details", type: "textarea" },
+      ]} save={(v) => api.post("/api/assets", { ...v, division_id: v.division_id ? Number(v.division_id) : null })} /></Dialog>}
+    </Page>
   );
 }
